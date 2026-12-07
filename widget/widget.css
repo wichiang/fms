@@ -1,4 +1,4 @@
-
+/* AI助理 Widget CSS current version: 0.11.9 */
 .gs-ai-widget.ai-assistant-widget-root {
   --ai-primary: #2563eb;
   --ai-primary-soft: #dbeafe;
@@ -11,10 +11,19 @@
   --ai-border-strong: rgba(37,99,235,.34);
   --ai-text-strong: rgba(15,23,42,.96);
   --ai-text-muted: rgba(71,85,105,.92);
-  --ai-shadow: 0 18px 44px rgba(15,23,42,.14);
-  --ai-shadow-soft: 0 10px 24px rgba(15,23,42,.08);
+  --ai-shadow: 0 18px 44px rgba(15,23,42,.12);
+  --ai-shadow-soft: 0 2px 8px rgba(15,23,42,.06);
   --ai-brand-badge: #2563eb;
-  --ai-radius: 1.125rem;
+  --ai-radius: 1rem;
+  --ai-radius-sm: .625rem;
+  --ai-radius-md: .75rem;
+  --ai-radius-lg: 1rem;
+  --ai-radius-pill: 999px;
+  --ai-space-1: .25rem;
+  --ai-space-2: .5rem;
+  --ai-space-3: .75rem;
+  --ai-space-4: 1rem;
+  --ai-space-5: 1.25rem;
   --ai-focus-ring: 0 0 0 3px rgba(37,99,235,.18);
   --ai-safe-top: env(safe-area-inset-top, 0px);
   --ai-safe-right: env(safe-area-inset-right, 0px);
@@ -28,17 +37,6 @@
    :host 只承載固定全螢幕透明外殼；實際可點擊區域仍由 Widget 內部元素控制。 */
 :host {
   all: initial !important;
-  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --bs-body-color: #212529;
-  --bs-body-bg: #fff;
-  --bs-primary: #0d6efd;
-  --bs-secondary-color: #6c757d;
-  --bs-border-color: #dee2e6;
-  --bs-border-radius: 1rem;
-  --bs-border-radius-sm: .5rem;
-  --bs-border-radius-pill: 50rem;
-  --bs-shadow-sm: 0 .125rem .25rem rgba(0,0,0,.075);
-  --bs-shadow-lg: 0 1rem 3rem rgba(0,0,0,.175);
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
@@ -73,10 +71,8 @@
 .gs-ai-widget.ai-assistant-widget-root i {
   font-style: italic;
 }
-.gs-ai-widget.ai-assistant-widget-root button,
-.gs-ai-widget.ai-assistant-widget-root input,
-.gs-ai-widget.ai-assistant-widget-root textarea,
-.gs-ai-widget.ai-assistant-widget-root select {
+.gs-ai-widget.ai-assistant-widget-root :where(button, input, textarea, select) {
+  /* Keep controls on the Widget font without overriding component font-size or font-weight. */
   font: inherit;
   margin: 0;
 }
@@ -91,6 +87,18 @@
 .gs-ai-widget.ai-assistant-widget-root img,
 .gs-ai-widget.ai-assistant-widget-root svg {
   max-width: 100%;
+}
+
+.gs-ai-widget .ai-assistant-widget-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 .gs-ai-widget.ai-assistant-widget-root {
@@ -318,7 +326,7 @@
 /* v28.6.19.19.219：回答內容區的原生段落與標題保留穩定閱讀間距，避免宿主 reset.css 或過度歸零造成內容擠在一起。 */
 .gs-ai-widget .ai-assistant-widget-answer-content p {
   margin: 0;
-  line-height: 1.8;
+  line-height: 1.62;
 }
 .gs-ai-widget .ai-assistant-widget-answer-content h1,
 .gs-ai-widget .ai-assistant-widget-answer-content h2,
@@ -345,7 +353,7 @@
   padding-left: .08rem;
 }
 .gs-ai-widget .ai-assistant-widget-answer-list-item::marker {
-  color: #2563eb;
+  color: var(--ai-primary);
 }
 
 /* v28.6.19.19.219：Widget 內容區清單排版規則。
@@ -366,9 +374,9 @@
   list-style-type: decimal;
 }
 .gs-ai-widget .ai-assistant-widget-answer-content li {
-  margin: .08rem 0;
+  margin: .05rem 0;
   padding-left: .08rem;
-  line-height: 1.62;
+  line-height: 1.56;
 }
 .gs-ai-widget .ai-assistant-widget-answer-content li > ul,
 .gs-ai-widget .ai-assistant-widget-answer-content li > ol {
@@ -711,7 +719,7 @@
   max-height: 120px;
   resize: vertical;
   border: 1px solid var(--ai-border);
-  border-radius: .92rem;
+  border-radius: .46rem;
   padding: .65rem .8rem;
   font-size: .9rem;
   outline: none;
@@ -897,7 +905,7 @@
   height: .46rem;
   border-radius: 999px;
   background: var(--ai-primary);
-  box-shadow: 0 0 0 4px rgba(37,99,235,.08);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ai-primary) 8%, transparent);
 }
 .gs-ai-widget .ai-assistant-widget-answer-content {
   gap: .9rem;
@@ -989,7 +997,7 @@
 }
 .gs-ai-widget .ai-assistant-widget-send {
   border-radius: .9rem;
-  box-shadow: 0 10px 20px rgba(37,99,235,.22);
+  box-shadow: 0 10px 20px color-mix(in srgb, var(--ai-primary) 22%, transparent);
 }
 .gs-ai-widget .ai-assistant-widget-status {
   padding-left: .2rem;
@@ -1022,7 +1030,7 @@
   .gs-ai-widget .ai-assistant-widget-assistant-badge {
     width: 30px;
     height: 30px;
-    border-radius: 12px;
+    border-radius: 999px;
     font-size: .66rem;
   }
   .gs-ai-widget .ai-assistant-widget-message-meta,
@@ -1048,7 +1056,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ai-brand-badge) 85%, transparent);
   color: var(--ai-primary-contrast);
-  font-size: .68rem;
+  font-size: .88rem;
   font-weight: 800;
   letter-spacing: .08em;
   margin-bottom: .45rem;
@@ -1350,7 +1358,7 @@
 .gs-ai-widget .ai-assistant-widget-assistant-badge {
   width: 34px;
   height: 34px;
-  border-radius: 12px;
+  border-radius: 999px;
   font-size: .68rem;
 }
 .gs-ai-widget .ai-assistant-widget-answer-block {
@@ -1462,7 +1470,7 @@
   .gs-ai-widget .ai-assistant-widget-assistant-badge {
     width: 30px;
     height: 30px;
-    border-radius: 11px;
+    border-radius: 999px;
   }
   .gs-ai-widget .ai-assistant-widget-answer-block {
     padding: .76rem .8rem .74rem;
@@ -1572,9 +1580,6 @@
   }
   .gs-ai-widget .ai-assistant-widget-title {
     font-size: .92rem;
-  }
-  .gs-ai-widget .ai-assistant-widget-subtitle {
-    display: none;
   }
   .gs-ai-widget .ai-assistant-widget-welcome,
   .gs-ai-widget .ai-assistant-widget-suggestions-wrap {
@@ -1745,7 +1750,6 @@
 @media (max-width: 640px) {
   .gs-ai-widget .ai-assistant-widget-panel { width: calc(100vw - 8px); height: calc(100vh - 30px); max-height: calc(100vh - 10px); }
   .gs-ai-widget .ai-assistant-widget-header { padding: .42rem .54rem; }
-  .gs-ai-widget .ai-assistant-widget-subtitle { display: none; }
   .gs-ai-widget .ai-assistant-widget-welcome,
   .gs-ai-widget .ai-assistant-widget-suggestions-wrap { margin-left: .54rem; margin-right: .54rem; }
   .gs-ai-widget .ai-assistant-widget-messages { min-height: 0; padding-left: .6rem; padding-right: .6rem; }
@@ -1765,7 +1769,6 @@
 }
 .gs-ai-widget .ai-assistant-widget-title { font-size: .92rem; line-height: 1.18; }
 .gs-ai-widget .ai-assistant-widget-subtitle { font-size: .68rem; margin-top: .08rem; opacity: .84; }
-.gs-ai-widget.is-post-conversation .ai-assistant-widget-subtitle { display: none; }
 .gs-ai-widget .ai-assistant-widget-header-actions { gap: .38rem; }
 .gs-ai-widget .ai-assistant-widget-icon-btn {
   appearance: none;
@@ -1984,7 +1987,6 @@
     padding: .58rem .62rem;
     min-height: 48px;
   }
-  .gs-ai-widget.has-compact-header .ai-assistant-widget-subtitle { display: none; }
   .gs-ai-widget.ai-assistant-widget-root.has-compact-header.panel-mode-right-bottom-window .ai-assistant-widget-header,
   .gs-ai-widget.ai-assistant-widget-root.has-compact-header.panel-mode-left-bottom-window .ai-assistant-widget-header {
     padding-left: .62rem;
@@ -2086,7 +2088,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 .gs-ai-widget .ai-assistant-widget-message.user {
   background: var(--ai-primary);
-  box-shadow: 0 6px 14px rgba(37,99,235,.18);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--ai-primary) 18%, transparent);
 }
 .gs-ai-widget .ai-assistant-widget-assistant-badge {
   background: var(--ai-primary);
@@ -2103,8 +2105,8 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   background: var(--ai-primary);
 }
 .gs-ai-widget .ai-assistant-widget-answer-emphasis {
-  background: #f8fbff;
-  border: 1px solid rgba(37,99,235,.12);
+  background: color-mix(in srgb, var(--ai-primary) 3%, #fff);
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 12%, transparent);
 }
 .gs-ai-widget .ai-assistant-widget-message-meta,
 .gs-ai-widget .ai-assistant-widget-references {
@@ -2263,7 +2265,8 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 .gs-ai-widget .ai-assistant-widget-message {
   max-width: 100%;
-  font-size: .91rem;
+  font-size: .875rem;
+  line-height: 1.52;
 }
 .gs-ai-widget .ai-assistant-widget-message.user {
   max-width: 84%;
@@ -2280,14 +2283,8 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   box-shadow: none;
   padding: 0;
 }
-.gs-ai-widget .ai-assistant-widget-assistant-shell {
-  display: block;
-}
-.gs-ai-widget .ai-assistant-widget-assistant-badge {
-  display: none;
-}
 .gs-ai-widget .ai-assistant-widget-answer-block {
-  gap: .5rem;
+  gap: .44rem;
   padding: .92rem 1rem;
   border-radius: 1rem;
   background: #fff;
@@ -2313,7 +2310,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   color: rgba(71,85,105,.86);
 }
 .gs-ai-widget .ai-assistant-widget-answer-content {
-  gap: .62rem;
+  gap: .5rem;
 }
 .gs-ai-widget .ai-assistant-widget-answer-section {
   gap: .42rem;
@@ -2341,8 +2338,8 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 .gs-ai-widget .ai-assistant-widget-answer-paragraph,
 .gs-ai-widget .ai-assistant-widget-answer-list-item {
-  font-size: .91rem;
-  line-height: 1.8;
+  font-size: .875rem;
+  line-height: 1.62;
 }
 .gs-ai-widget .ai-assistant-widget-answer-list {
   gap: .38rem;
@@ -2678,21 +2675,26 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   padding-left: .06rem;
   padding-right: .06rem;
 }
+/* v28.6.19.19.366：回答回饋區優先保留提示文字單列，按鈕區依剩餘空間換行，整體垂直置中。 */
 .gs-ai-widget .ai-assistant-widget-feedback {
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: .72rem;
   padding-top: .5rem;
 }
 .gs-ai-widget .ai-assistant-widget-feedback-label {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: max-content;
+  white-space: nowrap;
   line-height: 1.48;
-  padding-top: .16rem;
+  padding-top: 0;
   padding-left: .06rem;
 }
 .gs-ai-widget .ai-assistant-widget-feedback-actions {
   display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -2730,7 +2732,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 .gs-ai-widget .ai-assistant-widget-feedback button.is-selected {
   background: color-mix(in srgb, var(--ai-primary-softer) 92%, #fff);
-  border-color: rgba(37,99,235,.28);
+  border-color: color-mix(in srgb, var(--ai-primary) 28%, transparent);
   color: var(--ai-primary);
   box-shadow: none;
 }
@@ -2744,7 +2746,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   opacity: .58;
 }
 .gs-ai-widget .ai-assistant-widget-textarea:focus {
-  box-shadow: inset 0 0 0 1px rgba(37,99,235,.06);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ai-primary) 6%, transparent);
 }
 .gs-ai-widget .ai-assistant-widget-suggestions-toggle {
   padding: .3rem .62rem;
@@ -2838,7 +2840,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   max-width: min(100%, var(--ai-answer-measure));
 }
 .gs-ai-widget .ai-assistant-widget-answer-section {
-  gap: .48rem;
+  gap: .38rem;
 }
 .gs-ai-widget .ai-assistant-widget-answer-paragraph,
 .gs-ai-widget .ai-assistant-widget-answer-list-item {
@@ -2846,13 +2848,13 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   text-wrap: pretty;
 }
 .gs-ai-widget .ai-assistant-widget-answer-section.ai-assistant-widget-answer-emphasis .ai-assistant-widget-answer-paragraph:first-child {
-  font-size: .95rem;
+  font-size: .9rem;
   font-weight: 400;
-  line-height: 1.72;
+  line-height: 1.62;
   color: rgba(15,23,42,.98);
 }
 .gs-ai-widget .ai-assistant-widget-answer-section + .ai-assistant-widget-answer-section {
-  padding-top: .74rem;
+  padding-top: .56rem;
 }
 .gs-ai-widget .ai-assistant-widget-message-meta,
 .gs-ai-widget .ai-assistant-widget-references,
@@ -2915,7 +2917,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
     max-width: none;
   }
   .gs-ai-widget .ai-assistant-widget-answer-section.ai-assistant-widget-answer-emphasis .ai-assistant-widget-answer-paragraph:first-child {
-    font-size: .93rem;
+    font-size: .9rem;
   }
 }
 
@@ -3108,7 +3110,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   z-index: 3;
   border: 1px solid rgba(148,163,184,.18);
   background: rgba(255,255,255,.96);
-  color: rgba(37,99,235,.96);
+  color: var(--ai-primary);
   border-radius: 999px;
   padding: .48rem .78rem;
   font-size: .76rem;
@@ -3163,9 +3165,9 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   transform: scale(1.12);
 }
 .gs-ai-widget .ai-assistant-widget-status-action {
-  border: 1px solid rgba(37,99,235,.16);
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 16%, transparent);
   background: rgba(255,255,255,.98);
-  color: rgba(37,99,235,.96);
+  color: var(--ai-primary);
   border-radius: 999px;
   padding: .36rem .72rem;
   font-size: .74rem;
@@ -3174,7 +3176,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   box-shadow: 0 4px 12px rgba(15,23,42,.05);
 }
 .gs-ai-widget .ai-assistant-widget-status-action:hover {
-  background: rgba(239,246,255,.98);
+  background: color-mix(in srgb, var(--ai-primary) 6%, #fff);
 }
 .gs-ai-widget .ai-assistant-widget-answer-content {
   min-width: 0;
@@ -3343,11 +3345,28 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   flex: 0 0 auto;
 }
 
-/* v28.6.19.19.159：只放大啟動按鈕內部圖示 20%，不放大按鈕容器，避免影響 RWD、點擊範圍與偏移參數。 */
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-launcher > i,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-launcher-icon-wrap > i {
-  font-size: 1.2em;
-  line-height: 1;
+/* v28.6.19.19.381：啟動與送出圖示使用精選 Font Awesome Free SVG 路徑，但不載入 Font Awesome CSS。 */
+.gs-ai-widget .ai-assistant-widget-product-icon {
+  display:block;
+  width:1em;
+  height:1em;
+  fill:currentColor;
+  stroke:none;
+  flex:0 0 auto;
+}
+.gs-ai-widget .ai-assistant-widget-product-icon .product-icon-fa-path{fill:currentColor;stroke:none;}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-launcher > .ai-assistant-widget-launcher-product-icon,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-launcher-icon-wrap > .ai-assistant-widget-launcher-product-icon {
+  width:1.2em;
+  height:1.2em;
+}
+.gs-ai-widget .ai-assistant-widget-send-product-icon{width:1.05rem;height:1.05rem;}
+
+/* v28.6.19.22.0.0.84：AI助理圖示比一般線性圖示細節更多，啟動鈕中使用 em 放大，讓 bubble / pill / icon-text 與 RWD 字級同步縮放。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-launcher > .ai-assistant-widget-launcher-product-icon[data-icon-code="assistant-platform"],
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-launcher-icon-wrap > .ai-assistant-widget-launcher-product-icon[data-icon-code="assistant-platform"] {
+  width: 2em;
+  height: 2em;
 }
 
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-launcher-label {
@@ -3454,9 +3473,6 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   font-size: .74rem;
 }
 
-.gs-ai-widget.ai-assistant-widget-root.density-compact .ai-assistant-widget-body {
-  padding: .54rem .58rem .4rem;
-}
 
 .gs-ai-widget.ai-assistant-widget-root.density-compact .ai-assistant-widget-footer {
   padding: .58rem .68rem .68rem;
@@ -3579,9 +3595,6 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
     padding: .66rem .72rem;
   }
 
-  .gs-ai-widget.ai-assistant-widget-root.density-compact .ai-assistant-widget-body {
-    padding: .48rem .5rem .36rem;
-  }
 
   .gs-ai-widget.ai-assistant-widget-root.density-compact .ai-assistant-widget-footer {
     padding: .5rem .58rem .6rem;
@@ -4039,119 +4052,46 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   line-height: 1.42;
 }
 
-/* v28.6.19.17.1 Guided FAQ：選項式問答按鈕。 */
-.ai-assistant-widget-guided-options {
+/* v28.6.19.21.0.0.8：Guided FAQ 選項樣式收斂。
+   移除歷史重複規則並加上 Widget scope，互動色統一跟隨站台品牌主色。 */
+.gs-ai-widget .ai-assistant-widget-guided-options {
   margin-top: 0;
   padding: 12px;
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 14px;
   background: rgba(248, 250, 252, 0.92);
 }
-.ai-assistant-widget-guided-options-title {
+.gs-ai-widget .ai-assistant-widget-guided-options-title {
   font-size: 12px;
   font-weight: 700;
   color: #475569;
   margin-bottom: 8px;
 }
-.ai-assistant-widget-guided-options-list {
+.gs-ai-widget .ai-assistant-widget-guided-options-list {
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
-.ai-assistant-widget-guided-option {
+.gs-ai-widget .ai-assistant-widget-guided-option {
   width: 100%;
   min-height: 38px;
-  border: 1px solid rgba(37, 99, 235, 0.18);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 18%, transparent);
+  border-radius: 999px;
   background: #fff;
-  color: #1e3a8a;
+  color: color-mix(in srgb, var(--ai-primary) 72%, #0f172a);
   font-size: 14px;
   font-weight: 650;
   text-align: left;
   padding: 9px 12px;
   cursor: pointer;
 }
-.ai-assistant-widget-guided-option:hover,
-.ai-assistant-widget-guided-option:focus-visible {
-  background: rgba(37, 99, 235, 0.06);
-  border-color: rgba(37, 99, 235, 0.35);
+.gs-ai-widget .ai-assistant-widget-guided-option:hover,
+.gs-ai-widget .ai-assistant-widget-guided-option:focus-visible {
+  background: color-mix(in srgb, var(--ai-primary) 6%, #fff);
+  border-color: color-mix(in srgb, var(--ai-primary) 35%, transparent);
   outline: none;
 }
 
-/* v28.6.19.17.1 Guided FAQ：選項式問答按鈕。 */
-.ai-assistant-widget-guided-options {
-  margin-top: 0;
-  padding: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 14px;
-  background: rgba(248, 250, 252, 0.92);
-}
-.ai-assistant-widget-guided-options-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: #475569;
-  margin-bottom: 8px;
-}
-.ai-assistant-widget-guided-options-list {
-  display: grid;
-  gap: 8px;
-}
-.ai-assistant-widget-guided-option {
-  width: 100%;
-  min-height: 38px;
-  border: 1px solid rgba(37, 99, 235, 0.18);
-  border-radius: 12px;
-  background: #fff;
-  color: #1e3a8a;
-  font-size: 14px;
-  font-weight: 650;
-  text-align: left;
-  padding: 9px 12px;
-  cursor: pointer;
-}
-.ai-assistant-widget-guided-option:hover,
-.ai-assistant-widget-guided-option:focus-visible {
-  background: rgba(37, 99, 235, 0.06);
-  border-color: rgba(37, 99, 235, 0.35);
-  outline: none;
-}
 
-/* v28.6.19.17.1 Guided FAQ：選項式問答按鈕。 */
-.ai-assistant-widget-guided-options {
-  margin-top: 0;
-  padding: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 14px;
-  background: rgba(248, 250, 252, 0.92);
-}
-.ai-assistant-widget-guided-options-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: #475569;
-  margin-bottom: 8px;
-}
-.ai-assistant-widget-guided-options-list {
-  display: grid;
-  gap: 8px;
-}
-.ai-assistant-widget-guided-option {
-  width: 100%;
-  min-height: 38px;
-  border: 1px solid rgba(37, 99, 235, 0.18);
-  border-radius: 12px;
-  background: #fff;
-  color: #1e3a8a;
-  font-size: 14px;
-  font-weight: 650;
-  text-align: left;
-  padding: 9px 12px;
-  cursor: pointer;
-}
-.ai-assistant-widget-guided-option:hover,
-.ai-assistant-widget-guided-option:focus-visible {
-  background: rgba(37, 99, 235, 0.06);
-  border-color: rgba(37, 99, 235, 0.35);
-  outline: none;
-}
 
 
 /* v28.6.19.17.3：Widget 快速提問維持一題一列，題數超過 2 題時可收合 / 展開。 */
@@ -4225,7 +4165,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-resize-handle:hover::before,
 .gs-ai-widget.ai-assistant-widget-root.is-resizing-panel .ai-assistant-widget-resize-handle::before {
-  background: rgba(37, 99, 235, .42);
+  background: color-mix(in srgb, var(--ai-primary) 42%, transparent);
 }
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-modal .ai-assistant-widget-resize-handle {
   right: 10px;
@@ -4270,7 +4210,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 /* v28.6.19.18.2：FAQ / Guided FAQ 答案安全連結樣式。
    連結採低干擾底線與另開新視窗處理，避免破壞回答閱讀節奏。 */
 .gs-ai-widget .ai-assistant-widget-answer-link {
-  color: var(--gs-ai-primary, #2563eb);
+  color: var(--ai-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
@@ -4282,27 +4222,30 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 
 
+/* v28.6.19.20.28.9.6：對話主要閱讀密度收斂。
+   主要問題與回答正文以 14px 為基準，回答開場 14.4px；縮減正文行高、段落與 section 垂直留白。
+   data-density 仍只負責空間密度，不另行縮小主要閱讀字級；引導式 FAQ 選項維持 14px。 */
 /* v28.6.19.18.7：FAQ / Guided FAQ 答案排版收斂。
    讓問題標題、條列答案與安全連結在 Widget 內更容易閱讀。 */
 .gs-ai-widget .ai-assistant-widget-answer-content {
-  line-height: 1.74;
+  line-height: 1.62;
 }
 .gs-ai-widget .ai-assistant-widget-answer-heading {
-  margin-bottom: 8px;
+  margin-bottom: .3rem;
   word-break: break-word;
 }
 .gs-ai-widget .ai-assistant-widget-answer-paragraph {
-  margin: 0 0 10px;
+  margin: 0;
   white-space: pre-wrap;
 }
 .gs-ai-widget .ai-assistant-widget-answer-list {
-  margin: 6px 0 2px;
+  margin: .2rem 0 .05rem;
   padding-left: 1.35rem;
 }
 .gs-ai-widget .ai-assistant-widget-answer-list-item {
   padding-left: 2px;
-  margin: 4px 0;
-  line-height: 1.62;
+  margin: .05rem 0;
+  line-height: 1.56;
 }
 .gs-ai-widget .ai-assistant-widget-answer-list-item .ai-assistant-widget-answer-link,
 .gs-ai-widget .ai-assistant-widget-answer-paragraph .ai-assistant-widget-answer-link {
@@ -4312,7 +4255,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   margin: 0 2px;
   padding: 1px 3px;
   border-radius: 6px;
-  background: rgba(37, 99, 235, .08);
+  background: color-mix(in srgb, var(--ai-primary) 8%, transparent);
   font-weight: 650;
   line-height: 1.45;
 }
@@ -4855,7 +4798,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   margin: 0 2px;
   padding: 1px 3px;
   border-radius: 6px;
-  background: rgba(37, 99, 235, .08);
+  background: color-mix(in srgb, var(--ai-primary) 8%, transparent);
   font-weight: 650;
   line-height: 1.45;
 }
@@ -5250,7 +5193,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 
 .gs-ai-widget .ai-assistant-widget-suggestions-toggle:hover {
   background: rgba(248,250,252,.96);
-  border-color: rgba(37,99,235,.26);
+  border-color: color-mix(in srgb, var(--ai-primary) 26%, transparent);
   color: var(--ai-primary);
 }
 
@@ -5277,7 +5220,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 
 .gs-ai-widget .ai-assistant-widget-message.user:hover {
-  box-shadow: 0 10px 24px rgba(37,99,235,.13);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--ai-primary) 13%, transparent);
 }
 
 .gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-suggestions-toggle {
@@ -5338,73 +5281,73 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   }
 }
 
-/* v28.6.19.18.150 Guided FAQ：離開引導按鈕。 */
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-options-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: .7rem;
-}
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit {
-  border: 1px solid rgba(100,116,139,.28);
-  border-radius: 999px;
-  background: rgba(255,255,255,.72);
-  color: #475569;
-  font-size: .78rem;
-  font-weight: 700;
-  line-height: 1.2;
-  padding: .42rem .75rem;
-  cursor: pointer;
-}
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit:hover,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit:focus-visible {
-  color: #1e293b;
-  border-color: rgba(37,99,235,.36);
-  background: rgba(239,246,255,.95);
-  outline: none;
-}
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit {
-  background: rgba(15,23,42,.66);
-  border-color: rgba(148,163,184,.34);
-  color: #cbd5e1;
-}
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit:hover,
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit:focus-visible {
-  color: #f8fafc;
-  background: rgba(30,41,59,.92);
-}
-@media (max-width: 520px) {
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-options-actions {
-    justify-content: stretch;
-  }
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit {
-    width: 100%;
-    text-align: center;
-  }
-}
+/* v28.6.19.19.380：引導選擇區不再提供重複的離開按鈕；離開入口統一由固定狀態列負責。 */
 
-/* v28.6.19.18.160：FAQ / 引導式 FAQ 來源問題區塊淺色樣式修正 */
+/* v28.6.19.18.160 / v28.6.19.20.29.1.0.9：FAQ / 引導式 FAQ 來源問題區塊。
+   v29.1.0.7 將此區塊正式定位為「回答來源脈絡提示」，不是正文；因此縮減上下留白，
+   並把入口問題、來源問題與已選擇路徑統一為比主要回答文字更小的字級，只用粗細與顏色區分層級。 */
 .gs-ai-widget .ai-assistant-widget-answer-source-question {
   display: flex;
   flex-direction: column;
-  gap: .25rem;
-  margin: .35rem 0 .1rem;
-  padding: .65rem .8rem;
+  gap: .16rem;
+  margin: .22rem 0 .06rem;
+  padding: .42rem .68rem;
   border: 0;
   border-radius: .9rem;
   background: rgb(242 242 242);
 }
+.gs-ai-widget .ai-assistant-widget-answer-source-question-row,
+.gs-ai-widget .ai-assistant-widget-answer-source-trail {
+  display: flex;
+  align-items: flex-start;
+  gap: .36rem;
+  min-width: 0;
+}
+.gs-ai-widget .ai-assistant-widget-answer-source-label,
+.gs-ai-widget .ai-assistant-widget-answer-source-trail-label,
+.gs-ai-widget .ai-assistant-widget-answer-source-question-text,
+.gs-ai-widget .ai-assistant-widget-answer-source-trail-text {
+  font-size: .78rem;
+  line-height: 1.45;
+}
+.gs-ai-widget .ai-assistant-widget-answer-source-label,
+.gs-ai-widget .ai-assistant-widget-answer-source-trail-label {
+  flex: 0 0 auto;
+  padding-top: 0;
+  font-weight: 700;
+  color: rgba(15, 23, 42, .62);
+  white-space: nowrap;
+}
 .gs-ai-widget .ai-assistant-widget-answer-source-question-text {
-  font-size: .86rem;
+  min-width: 0;
   font-weight: normal;
   color: #121212;
-  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.gs-ai-widget .ai-assistant-widget-answer-source-trail-text {
+  min-width: 0;
+  color: rgba(15, 23, 42, .76);
+  overflow-wrap: anywhere;
+}
+.gs-ai-widget .ai-assistant-widget-answer-source-question.is-guided-faq {
+  gap: .12rem;
+}
+@media (max-width: 480px) {
+  .gs-ai-widget .ai-assistant-widget-answer-source-question {
+    margin: .18rem 0 .05rem;
+    padding: .38rem .6rem;
+  }
+  .gs-ai-widget .ai-assistant-widget-answer-source-question-row,
+  .gs-ai-widget .ai-assistant-widget-answer-source-trail {
+    gap: .32rem;
+  }
 }
 .gs-ai-widget .ai-assistant-widget-answer-candidates {
   margin: .85rem 0 .65rem;
   padding: .8rem;
-  border: 1px solid rgba(37,99,235,.18);
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 18%, transparent);
   border-radius: 1rem;
-  background: rgba(239,246,255,.72);
+  background: color-mix(in srgb, var(--ai-primary) 6%, #fff);
 }
 .gs-ai-widget .ai-assistant-widget-answer-candidates-title {
   font-size: .88rem;
@@ -5429,22 +5372,22 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   width: 100%;
   text-align: left;
   padding: .65rem .75rem;
-  border: 1px solid rgba(37,99,235,.2);
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 20%, transparent);
   border-radius: .85rem;
   background: #fff;
   color: #0f172a;
   cursor: pointer;
 }
 .gs-ai-widget .ai-assistant-widget-answer-candidate:hover {
-  border-color: rgba(37,99,235,.42);
-  background: #f8fbff;
+  border-color: color-mix(in srgb, var(--ai-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--ai-primary) 4%, #fff);
 }
 .gs-ai-widget .ai-assistant-widget-answer-candidate-type {
   align-self: start;
   padding: .12rem .45rem;
   border-radius: 999px;
-  background: rgba(37,99,235,.09);
-  color: #1d4ed8;
+  background: color-mix(in srgb, var(--ai-primary) 9%, transparent);
+  color: var(--ai-primary);
   font-size: .68rem;
   font-weight: 800;
   white-space: nowrap;
@@ -5497,7 +5440,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   outline: none;
 }
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-resize-handle:focus-visible {
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, .25);
+  box-shadow: var(--ai-focus-ring);
 }
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-resize-handle::before {
   background: transparent !important;
@@ -5524,7 +5467,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-modal .ai-assistant-widget-resize-handle:hover::after,
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-modal .ai-assistant-widget-resize-handle:focus-visible::after,
 .gs-ai-widget.ai-assistant-widget-root.is-resizing-panel.panel-mode-modal .ai-assistant-widget-resize-handle::after {
-  border-color: rgba(37, 99, 235, .9);
+  border-color: var(--ai-primary);
 }
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-drawer-left .ai-assistant-widget-resize-handle,
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-drawer-right .ai-assistant-widget-resize-handle {
@@ -5547,7 +5490,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-drawer-left .ai-assistant-widget-resize-handle:focus-visible::after,
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-drawer-right .ai-assistant-widget-resize-handle:focus-visible::after,
 .gs-ai-widget.ai-assistant-widget-root.is-resizing-panel .ai-assistant-widget-resize-handle::after {
-  background: rgba(37, 99, 235, .72);
+  background: color-mix(in srgb, var(--ai-primary) 72%, transparent);
 }
 @media (max-width: 640px) {
   .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-resize-handle {
@@ -5916,8 +5859,8 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 
 /* v28.6.19.19.23：Widget 左右下視窗模式與可調整面板
-   - right-bottom-window：固定右下角，可由左上角向左調寬、向上調高。
-   - left-bottom-window：固定左下角，可由右上角向右調寬、向上調高。
+   - right-bottom-window：固定右下角；左上角可調寬高，左側邊界可只調寬。
+   - left-bottom-window：固定左下角；右上角可調寬高，右側邊界可只調寬。
    - 手機版維持 RWD 安全寬高，並隱藏拖曳控制點，避免觸控誤操作。 */
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-modal-shell,
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-modal-shell {
@@ -5995,7 +5938,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 .gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle:focus-visible::after,
 .gs-ai-widget.ai-assistant-widget-root.is-resizing-panel.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle::after,
 .gs-ai-widget.ai-assistant-widget-root.is-resizing-panel.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle::after {
-  border-color: rgba(37, 99, 235, .9);
+  border-color: var(--ai-primary);
 }
 @media (max-width: 640px) {
   .gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-modal-shell,
@@ -6022,6 +5965,8 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option {
   color: var(--ai-primary);
   border-color: color-mix(in srgb, var(--ai-primary) 22%, transparent);
+  font-size: .875rem;
+  line-height: 1.45;
 }
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option:hover,
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option:focus-visible {
@@ -6056,9 +6001,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   display: none !important;
 }
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option:disabled,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-disabled,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit:disabled,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-disabled {
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-disabled {
   cursor: not-allowed !important;
   pointer-events: none;
   opacity: .58;
@@ -6069,9 +6012,7 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   transform: none !important;
 }
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option:disabled:hover,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-disabled:hover,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit:disabled:hover,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-disabled:hover {
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-disabled:hover {
   color: var(--ai-text-muted) !important;
   background: var(--ai-surface-soft) !important;
   border-color: var(--ai-border) !important;
@@ -6097,18 +6038,6 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   pointer-events: none;
   transform: none !important;
 }
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit:disabled:not(.is-selected),
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-disabled:not(.is-selected),
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit:disabled:not(.is-selected):hover,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-disabled:not(.is-selected):hover {
-  opacity: .62 !important;
-  color: var(--ai-text-muted) !important;
-  background: var(--ai-surface-soft) !important;
-  border-color: color-mix(in srgb, var(--ai-border) 68%, rgba(15, 23, 42, .28)) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ai-border) 60%, rgba(15, 23, 42, .26)) !important;
-  cursor: not-allowed !important;
-  pointer-events: none;
-}
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-selected,
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-selected:disabled,
 .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-selected.is-disabled,
@@ -6123,46 +6052,24 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
   cursor: not-allowed !important;
   transform: none !important;
 }
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected:disabled,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected.is-disabled,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected:hover,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected:disabled:hover,
-.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected.is-disabled:hover {
-  opacity: 1 !important;
-  color: var(--ai-primary) !important;
-  background: color-mix(in srgb, var(--ai-primary) 8%, #ffffff) !important;
-  border-color: var(--ai-primary) !important;
-  box-shadow: inset 0 0 0 1px var(--ai-primary), 0 0 0 3px color-mix(in srgb, var(--ai-primary) 12%, transparent) !important;
-  cursor: not-allowed !important;
-}
 .gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-option:disabled:not(.is-selected),
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-option.is-disabled:not(.is-selected),
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit:disabled:not(.is-selected),
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit.is-disabled:not(.is-selected) {
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-option.is-disabled:not(.is-selected) {
   background: color-mix(in srgb, var(--ai-surface-soft) 88%, rgba(15, 23, 42, .88)) !important;
   border-color: color-mix(in srgb, var(--ai-border) 58%, rgba(226, 232, 240, .34)) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ai-border) 50%, rgba(226, 232, 240, .30)) !important;
 }
 .gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-option.is-selected,
 .gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-option.is-selected:disabled,
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-option.is-selected.is-disabled,
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit.is-selected,
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit.is-selected:disabled,
-.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-exit.is-selected.is-disabled {
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-option.is-selected.is-disabled {
   background: color-mix(in srgb, var(--ai-primary) 18%, rgba(15, 23, 42, .88)) !important;
 }
 @media (max-width: 520px) {
   .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option:disabled:not(.is-selected),
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-disabled:not(.is-selected),
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit:disabled:not(.is-selected),
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-disabled:not(.is-selected) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-disabled:not(.is-selected) {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ai-border) 58%, rgba(15, 23, 42, .26)) !important;
   }
   .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-selected,
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-selected:disabled,
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected,
-  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-exit.is-selected:disabled {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-option.is-selected:disabled {
     box-shadow: inset 0 0 0 1px var(--ai-primary), 0 0 0 2px color-mix(in srgb, var(--ai-primary) 12%, transparent) !important;
   }
 }
@@ -6454,6 +6361,8 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 }
 
 
+/* v28.6.19.22.0.1.9：Widget 底部提問 textarea 圓角由 .92rem 收斂為 .46rem（縮減 50%）。
+   僅調整 textarea 本身，不改 input-row 外框、寬高、padding、flex 或 mobile/fullscreen 尺寸規則，因此 RWD 行為維持不變。 */
 /* v28.6.19.19.223：Widget 底部提問區 textarea 字級回復。
    目的：前面歷史樣式曾將輸入字級覆蓋為 .95rem / .9rem / compact .92rem；
    此處只鎖定 Widget 輸入列內的 textarea，避免影響快速提問 chip 與 AdminFrontend 其他 textarea。 */
@@ -6591,4 +6500,1850 @@ body.ai-assistant-widget-modal-open{overflow:hidden}
 .gs-ai-widget.ai-assistant-widget-root.open .ai-assistant-widget-header,
 .gs-ai-widget.ai-assistant-widget-root.open .ai-assistant-widget-footer {
   flex: 0 0 auto !important;
+}
+
+/* v28.6.19.19.304：引導式 FAQ 常駐離開入口色系跟隨 Widget 主色，避免主色變更後狀態列仍停留在固定藍色。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  margin: 0 0 .42rem;
+  padding: .46rem .58rem;
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 28%, transparent);
+  border-radius: .86rem;
+  background: color-mix(in srgb, var(--ai-primary) 10%, var(--ai-surface));
+  color: color-mix(in srgb, var(--ai-primary) 76%, var(--ai-text-strong));
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-bar[hidden] {
+  display: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: .74rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: .01em;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-text::before {
+  content: '';
+  display: inline-block;
+  width: .42rem;
+  height: .42rem;
+  margin-right: .42rem;
+  border-radius: 999px;
+  background: var(--ai-primary);
+  box-shadow: 0 0 0 .16rem color-mix(in srgb, var(--ai-primary) 14%, transparent);
+  vertical-align: .02rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-exit {
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 72%, transparent);
+  border-radius: 999px;
+  background: var(--ai-primary);
+  color: var(--ai-primary-contrast);
+  cursor: pointer;
+  font-size: .72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: .34rem .66rem;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--ai-primary) 20%, transparent);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-exit:hover,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-exit:focus-visible {
+  background: color-mix(in srgb, var(--ai-primary) 88%, black);
+  border-color: color-mix(in srgb, var(--ai-primary) 84%, black);
+  color: var(--ai-primary-contrast);
+  outline: none;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-exit:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai-primary) 22%, transparent) !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-exit:disabled,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-exit.is-disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-status-bar {
+  background: color-mix(in srgb, var(--ai-primary) 18%, var(--ai-surface));
+  border-color: color-mix(in srgb, var(--ai-primary) 42%, transparent);
+  color: color-mix(in srgb, var(--ai-primary-contrast) 86%, var(--ai-primary));
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-status-exit {
+  background: color-mix(in srgb, var(--ai-primary) 82%, white);
+  border-color: color-mix(in srgb, var(--ai-primary) 56%, white);
+  color: var(--ai-primary-contrast);
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-status-exit:hover,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-status-exit:focus-visible {
+  background: var(--ai-primary);
+  color: var(--ai-primary-contrast);
+}
+@media (max-width: 420px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-bar {
+    gap: .42rem;
+    margin-bottom: .36rem;
+    padding: .42rem .5rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-text {
+    font-size: .72rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-status-exit {
+    padding: .32rem .58rem;
+    font-size: .71rem;
+  }
+}
+
+
+/* v28.6.19.19.346：副標題只由設定值控制，不因窄畫面、compact header 或進入對話後被 CSS 強制隱藏。 */
+.gs-ai-widget .ai-assistant-widget-subtitle {
+  display: block;
+  min-width: 0;
+}
+
+/* v28.6.19.20.29.1.0.9：AI 助理頭像啟用後的對話水平留白收斂。
+   對話區仍保留舒適的上下節奏，但桌機 / 平板不再各保留 2rem 水平內距；
+   Mobile 也同步縮減左右 padding，避免頭像欄位與回答內容同時擠壓正文寬度。 */
+.gs-ai-widget .ai-assistant-widget-messages {
+  padding: 1.5rem .85rem 1.5rem;
+}
+@media (max-width: 640px) {
+  .gs-ai-widget .ai-assistant-widget-messages {
+    margin-left: 0;
+    margin-right: 0;
+    padding: 1rem .68rem 1.15rem;
+  }
+}
+@media (max-width: 420px) {
+  .gs-ai-widget .ai-assistant-widget-messages {
+    padding: .9rem .58rem 1rem;
+  }
+}
+
+
+/* v28.6.19.19.346：對話區水平留白由 messages 單一層負責。
+   density-compact 不再對 body 增加內距，避免與 messages padding 疊加造成站台間可用寬度不一致。 */
+.gs-ai-widget.ai-assistant-widget-root.density-compact .ai-assistant-widget-body {
+  padding: 0;
+}
+
+/* v28.6.19.19.366：可選式多對話工作區。主畫面保留重新開始，新增對話集中在清單抽屜。 */
+.gs-ai-widget .ai-assistant-widget-conversation-drawer[hidden] {
+  display: none !important;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, .34);
+  cursor: pointer;
+  backdrop-filter: blur(1.5px);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-panel {
+  position: relative;
+  z-index: 1;
+  width: min(338px, calc(100% - 2.15rem));
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ai-surface);
+  color: var(--ai-text-strong);
+  border-right: 1px solid var(--ai-border);
+  box-shadow: 18px 0 42px rgba(15, 23, 42, .16);
+  transform: translateX(-104%);
+  transition: transform .2s ease;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer.is-open .ai-assistant-widget-conversation-drawer-panel {
+  transform: translateX(0);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .7rem;
+  padding: 1rem .92rem .84rem;
+  border-bottom: 1px solid var(--ai-border);
+  background: color-mix(in srgb, var(--ai-surface) 94%, var(--ai-primary) 6%);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-copy {
+  min-width: 0;
+  display: grid;
+  gap: .18rem;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-copy strong {
+  font-size: .96rem;
+  line-height: 1.35;
+  font-weight: 850;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-copy span {
+  font-size: .72rem;
+  line-height: 1.45;
+  color: var(--ai-text-muted);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: .36rem;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-action {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--ai-border);
+  border-radius: .72rem;
+  background: var(--ai-surface);
+  color: var(--ai-text-muted);
+  cursor: pointer;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-action.is-primary {
+  background: var(--ai-primary);
+  border-color: var(--ai-primary);
+  color: var(--ai-primary-contrast);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-action svg,
+.gs-ai-widget .ai-assistant-widget-conversation-rename svg,
+.gs-ai-widget .ai-assistant-widget-conversation-delete svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-action:hover,
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-action:focus-visible {
+  outline: none;
+  box-shadow: var(--ai-focus-ring);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: .72rem;
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  overscroll-behavior: contain;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: .28rem;
+  border: 1px solid var(--ai-border);
+  border-radius: .86rem;
+  background: var(--ai-surface);
+  overflow: hidden;
+  transition: border-color .16s ease, background .16s ease;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-item:hover {
+  border-color: color-mix(in srgb, var(--ai-primary) 38%, var(--ai-border));
+}
+.gs-ai-widget .ai-assistant-widget-conversation-item.is-active {
+  border-color: color-mix(in srgb, var(--ai-primary) 62%, var(--ai-border));
+  background: color-mix(in srgb, var(--ai-primary) 7%, var(--ai-surface));
+}
+.gs-ai-widget .ai-assistant-widget-conversation-select {
+  min-width: 0;
+  border: 0;
+  padding: .72rem .68rem;
+  display: grid;
+  gap: .34rem;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ai-primary) 48%, transparent);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .83rem;
+  line-height: 1.35;
+  font-weight: 800;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-meta {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .45rem;
+  color: var(--ai-text-muted);
+  font-size: .69rem;
+  line-height: 1.35;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-meta time {
+  white-space: nowrap;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-item-actions {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  border-left: 1px solid color-mix(in srgb, var(--ai-border) 76%, transparent);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-rename,
+.gs-ai-widget .ai-assistant-widget-conversation-delete {
+  width: 34px;
+  border: 0;
+  border-left: 0;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-rename:hover,
+.gs-ai-widget .ai-assistant-widget-conversation-rename:focus-visible {
+  background: color-mix(in srgb, var(--ai-primary) 9%, transparent);
+  color: var(--ai-primary);
+  outline: none;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-delete {
+  border-top: 1px solid color-mix(in srgb, var(--ai-border) 76%, transparent);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-delete:hover,
+.gs-ai-widget .ai-assistant-widget-conversation-delete:focus-visible {
+  background: #fff1f2;
+  color: #be123c;
+  outline: none;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .72rem .82rem;
+  border-top: 1px solid var(--ai-border);
+  background: var(--ai-surface-soft);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-clear-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  flex: 0 0 auto;
+  border: 1px solid #fecdd3;
+  border-radius: .62rem;
+  padding: .34rem .56rem;
+  background: #fff7f8;
+  color: #9f1239;
+  font-size: .88rem;
+  line-height: 1.2;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-clear-all .ai-assistant-widget-btn-icon {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-clear-all:hover {
+  border-color: #fda4af;
+  background: #fff1f2;
+  color: #881337;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-clear-all:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, .16);
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer-note {
+  min-width: 0;
+  font-size: .65rem;
+  line-height: 1.35;
+  color: var(--ai-text-muted);
+  text-align: right;
+}
+.gs-ai-widget .ai-assistant-widget-conversation-drawer button:disabled,
+.gs-ai-widget .ai-assistant-widget-conversation-drawer button.is-disabled {
+  cursor: not-allowed;
+  opacity: .52;
+}
+
+.gs-ai-widget .ai-assistant-widget-reset-confirm-input {
+  width: 100%;
+  min-height: 42px;
+  margin-top: .78rem;
+  border: 1px solid var(--ai-border);
+  border-radius: .72rem;
+  padding: .62rem .72rem;
+  background: var(--ai-surface);
+  color: var(--ai-text);
+  font: inherit;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.gs-ai-widget .ai-assistant-widget-reset-confirm-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--ai-primary) 64%, var(--ai-border));
+  box-shadow: var(--ai-focus-ring);
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-reset-confirm-input {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, .34);
+  color: #f8fafc;
+}
+
+.gs-ai-widget .ai-assistant-widget-reset-confirm-ok.is-danger {
+  background: #be123c;
+  border-color: #be123c;
+  color: #fff;
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-drawer-panel,
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-item,
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-drawer-action {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, .28);
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-drawer-head {
+  background: color-mix(in srgb, #0f172a 88%, var(--ai-primary) 12%);
+  border-color: rgba(148, 163, 184, .24);
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-item.is-active {
+  background: color-mix(in srgb, var(--ai-primary) 18%, #0f172a);
+  border-color: color-mix(in srgb, var(--ai-primary) 64%, rgba(148, 163, 184, .28));
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-delete:hover,
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-delete:focus-visible {
+  background: rgba(190, 18, 60, .2);
+  color: #fda4af;
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-drawer-footer {
+  background: #111827;
+  border-color: rgba(148, 163, 184, .24);
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-clear-all {
+  border-color: rgba(253, 164, 175, .34);
+  background: rgba(190, 18, 60, .13);
+  color: #fda4af;
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-clear-all:hover,
+.gs-ai-widget.theme-dark .ai-assistant-widget-conversation-clear-all:focus-visible {
+  border-color: rgba(253, 164, 175, .56);
+  background: rgba(190, 18, 60, .22);
+  color: #fecdd3;
+}
+@media (max-width: 640px) {
+  .gs-ai-widget .ai-assistant-widget-conversation-drawer-panel {
+    width: 100%;
+    border-right: 0;
+    box-shadow: none;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-drawer-backdrop {
+    display: none;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-drawer-head {
+    padding: .9rem .82rem .76rem;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-list {
+    padding: .65rem;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-drawer-footer {
+    padding: .68rem .75rem;
+    gap: .52rem;
+  }
+}
+@media (max-width: 420px) {
+  .gs-ai-widget.ai-assistant-widget-root.multi-conversation-enabled .ai-assistant-widget-header-actions {
+    gap: .24rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root.multi-conversation-enabled .ai-assistant-widget-icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-meta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .15rem;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-meta time {
+    justify-self: start;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-drawer-footer {
+    align-items: flex-start;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-drawer-note {
+    font-size: .62rem;
+    line-height: 1.4;
+  }
+  .gs-ai-widget .ai-assistant-widget-conversation-clear-all {
+    padding: .32rem .5rem;
+    font-size: .88rem;
+  }
+}
+
+/* v28.6.19.19.367：Widget 對話內容留白、對話泡泡圓角與輔助資訊框線收斂。
+   - 問題與答案主體依 v366 實際生效值，四邊 padding 各減少 .3rem。
+   - 使用者問題右下角、AI 答案左下角改為直角，其餘三角統一 .65rem。
+   - 進階資訊、引用資訊、回答回饋與已離開引導式 FAQ 的 padding 各邊減少 .3rem，框線統一為 22% slate。
+   - 手機版沿用同一減量原則，避免桌機與 RWD 呈現不一致。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-message.user {
+  padding: .48rem .6rem;
+  border-radius: .65rem .65rem 0 .65rem !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-answer-block {
+  padding: .7rem .74rem .64rem;
+  border-radius: .65rem .65rem .65rem 0 !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-references {
+  padding: .25rem .58rem .42rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback {
+  padding: .48rem .58rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-reference-state {
+  padding: .42rem .56rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-reference-state {
+  border-color: rgb(100 116 139 / 22%) !important;
+}
+@media (max-width: 640px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-answer-block {
+    padding: .48rem .48rem .42rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-message-meta,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-references {
+    padding: .2rem .48rem .36rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback {
+    padding: .42rem .48rem;
+  }
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-feedback,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-reference-state {
+  border-color: rgb(100 116 139 / 22%) !important;
+}
+
+/* v28.6.19.19.369：使用者問題泡泡背景色改由正式設定鏈控制；文字色依背景亮度自動取高對比色。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-message.user {
+  background-color: var(--ai-user-message-background, #1f2937);
+  color: var(--ai-user-message-contrast, #ffffff);
+}
+
+
+/* v28.6.19.19.370：AI 答案區塊寬度可設定，預設 90%；匯出目前對話按鈕沿用標頭控制鈕規則。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-answer-block,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-answer-block-pending {
+  width: var(--ai-answer-block-max-width, 90%);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-export-conversation:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+@media (max-width: 420px) {
+  .gs-ai-widget.ai-assistant-widget-root.multi-conversation-enabled .ai-assistant-widget-header-actions { gap: .18rem; }
+  .gs-ai-widget.ai-assistant-widget-root.multi-conversation-enabled .ai-assistant-widget-icon-btn { width: 29px; height: 29px; }
+}
+
+
+/* v28.6.19.19.371：標頭低頻操作收斂至「更多功能」，快速提問 hover 跟隨主色，回答回饋支援選填文字。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header {
+  z-index: 8;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-actions {
+  align-items: center;
+  flex: 0 0 auto;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-more-menu {
+  position: absolute;
+  top: calc(100% + .48rem);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: .16rem;
+  width: 190px;
+  max-width: calc(100vw - 28px);
+  padding: .38rem;
+  color: var(--ai-text-strong);
+  background: var(--ai-surface);
+  border: 1px solid var(--ai-border-strong);
+  border-radius: .72rem;
+  box-shadow: 0 14px 34px rgba(15,23,42,.2);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-more-menu[hidden] {
+  display: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-menu-item[hidden] {
+  display: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-menu-item {
+  appearance: none;
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .58rem;
+  padding: .5rem .62rem;
+  border: 0;
+  border-radius: .52rem;
+  background: transparent;
+  color: var(--ai-text-strong);
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-menu-item .ai-assistant-widget-btn-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-menu-item:hover:not(:disabled),
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-menu-item:focus-visible {
+  background: var(--ai-primary-softer);
+  color: var(--ai-primary);
+  transform: none;
+  box-shadow: none;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-menu-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ai-primary) 50%, white);
+  outline-offset: 1px;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-menu-item:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions button.ai-assistant-widget-chip:hover:not(:disabled):not(.is-disabled),
+  .gs-ai-widget.ai-assistant-widget-root button.ai-assistant-widget-chip:hover:not(:disabled):not(.is-disabled) {
+    background-color: var(--ai-primary) !important;
+    border-color: var(--ai-primary) !important;
+    color: var(--ai-primary-contrast) !important;
+  }
+}
+
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback {
+  display: block;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-editor {
+  margin-top: .55rem;
+  padding-top: .55rem;
+  border-top: 1px dashed rgb(100 116 139 / 22%);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-editor[hidden] {
+  display: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-text-label {
+  display: grid;
+  gap: .34rem;
+  color: var(--ai-text-muted);
+  font-size: .72rem;
+  font-weight: 700;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-textarea {
+  width: 100%;
+  min-height: 66px;
+  max-height: 150px;
+  resize: vertical;
+  padding: .48rem .56rem;
+  border: 1px solid var(--ai-border-strong);
+  border-radius: .56rem;
+  background: var(--ai-surface);
+  color: var(--ai-text-strong);
+  font: inherit;
+  font-size: .76rem;
+  line-height: 1.5;
+  outline: none;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-textarea:focus {
+  border-color: var(--ai-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai-primary) 16%, transparent);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-editor-footer {
+  margin-top: .38rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-count {
+  color: var(--ai-text-muted);
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-cancel,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-submit {
+  min-width: 0;
+  min-height: 30px;
+  padding: .34rem .58rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-submit {
+  background: var(--ai-primary);
+  border-color: var(--ai-primary);
+  color: var(--ai-primary-contrast);
+}
+@media (max-width: 420px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-main {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-actions,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-editor-actions {
+    width: 100%;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-actions button,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-editor-actions button {
+    flex: 1 1 0;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-header-more-menu {
+    width: min(184px, calc(100vw - 20px));
+  }
+}
+
+/* v28.6.19.19.372：引導互動回饋邊界、Widget 整體體驗回饋與答案框線淡化。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-answer-block {
+  border-color: rgb(100 116 139 / 16%) !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-dialog[hidden] {
+  display: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 42%);
+  backdrop-filter: blur(2px);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-card {
+  width: min(100%, 390px);
+  max-height: calc(100% - 1rem);
+  overflow: auto;
+  padding: .9rem;
+  border: 1px solid var(--ai-border-strong);
+  border-radius: .82rem;
+  background: var(--ai-surface);
+  color: var(--ai-text-strong);
+  box-shadow: 0 18px 44px rgb(15 23 42 / 24%);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-title {
+  font-size: .96rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-desc {
+  margin-top: .3rem;
+  color: var(--ai-text-muted);
+  font-size: .76rem;
+  line-height: 1.55;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-section-label,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-text-label {
+  display: grid;
+  gap: .38rem;
+  margin-top: .72rem;
+  color: var(--ai-text-strong);
+  font-size: .74rem;
+  font-weight: 800;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-ratings {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .34rem;
+  margin-top: .42rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating {
+  appearance: none;
+  min-width: 0;
+  min-height: 62px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .2rem;
+  padding: .36rem .18rem;
+  border: 1px solid var(--ai-border-strong);
+  border-radius: .58rem;
+  background: var(--ai-surface-soft);
+  color: var(--ai-text-strong);
+  cursor: pointer;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating:hover,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating:focus-visible {
+  border-color: var(--ai-primary);
+  background: var(--ai-primary-softer);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai-primary) 14%, transparent);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating.is-selected {
+  border-color: var(--ai-primary);
+  background: var(--ai-primary);
+  color: var(--ai-primary-contrast);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating-icon {
+  font-size: 1.08rem;
+  line-height: 1;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating-label {
+  max-width: 100%;
+  font-size: .64rem;
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-textarea {
+  width: 100%;
+  min-height: 86px;
+  max-height: 180px;
+  resize: vertical;
+  padding: .5rem .58rem;
+  border: 1px solid var(--ai-border-strong);
+  border-radius: .58rem;
+  background: var(--ai-surface);
+  color: var(--ai-text-strong);
+  font: inherit;
+  font-size: .76rem;
+  line-height: 1.55;
+  outline: none;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-textarea:focus {
+  border-color: var(--ai-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai-primary) 14%, transparent);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-footer {
+  margin-top: .5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-count {
+  color: var(--ai-text-muted);
+  font-size: .68rem;
+  font-variant-numeric: tabular-nums;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-actions {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-btn {
+  appearance: none;
+  min-height: 34px;
+  padding: .4rem .64rem;
+  border: 1px solid var(--ai-border-strong);
+  border-radius: .52rem;
+  background: var(--ai-surface);
+  color: var(--ai-text-strong);
+  font-size: .74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-btn.is-submit {
+  border-color: var(--ai-primary);
+  background: var(--ai-primary);
+  color: var(--ai-primary-contrast);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-btn:disabled,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating:disabled {
+  opacity: .58;
+  cursor: wait;
+}
+.gs-ai-widget.theme-dark.ai-assistant-widget-root .ai-assistant-widget-answer-block {
+  border-color: rgb(148 163 184 / 18%) !important;
+}
+@media (max-width: 420px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-dialog {
+    align-items: flex-end;
+    padding: .55rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-card {
+    width: 100%;
+    max-height: min(90%, 620px);
+    padding: .78rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-ratings {
+    gap: .24rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-rating {
+    min-height: 58px;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-actions {
+    width: 100%;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-experience-feedback-btn {
+    flex: 1 1 0;
+  }
+}
+
+/* v28.6.19.19.373：引導式 FAQ 歷程回選模式。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-options.is-history-reselectable {
+  border-color: color-mix(in srgb, var(--ai-primary) 26%, rgba(100, 116, 139, .18));
+  background: color-mix(in srgb, var(--ai-primary) 5%, rgba(248, 250, 252, .92));
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-options.is-history-reselectable .ai-assistant-widget-guided-options-title {
+  color: color-mix(in srgb, var(--ai-primary) 72%, #334155);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-options.is-superseded {
+  opacity: .58;
+  filter: saturate(.7);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-guided-options.is-superseded .ai-assistant-widget-guided-options-title {
+  color: #64748b;
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-guided-options.is-history-reselectable {
+  border-color: color-mix(in srgb, var(--ai-primary) 34%, rgba(148, 163, 184, .24));
+  background: color-mix(in srgb, var(--ai-primary) 8%, rgba(15, 23, 42, .76));
+}
+
+/* v28.6.19.20.1：轉交客服表單。沿用體驗回饋 Dialog 的閱讀層級，但聯絡資料與同意事項獨立呈現。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-dialog[hidden] { display: none !important; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-dialog {
+  position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  padding: 1rem; background: rgba(15, 23, 42, .38); backdrop-filter: blur(6px);
+}
+/* v28.6.19.20.28.9.8：轉交客服視窗圓角比例收斂；桌機 1.1rem、手機 .95rem，保留外層裁切與內層捲動結構。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-card {
+  width: min(94%, 31rem); max-height: min(86vh, 42rem); overflow: hidden; border-radius: 1.1rem;
+  display: flex; flex-direction: column; background: var(--ai-assistant-widget-panel-bg, #fff); border: 1px solid rgba(148, 163, 184, .28);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .24); color: var(--ai-assistant-widget-text, #111827);
+}
+/* v28.6.19.20.28.9.7：捲動責任移到卡片內層，外層圓角保持完整，不讓系統捲軸切破右上／右下角。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-scroll {
+  min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  scrollbar-gutter: stable; padding: 1.15rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-title { font-weight: 800; font-size: 1.05rem; margin-bottom: .35rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-desc { color: var(--ai-assistant-widget-muted, #64748b); font-size: .88rem; line-height: 1.6; margin-bottom: .9rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-field { display: flex; flex-direction: column; gap: .35rem; font-size: .86rem; font-weight: 700; margin-bottom: .8rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-field-head { display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-field-title { font:inherit; color:inherit; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-field-hint { font-size:.76rem; font-weight:500; line-height:1.5; color:var(--ai-assistant-widget-muted,#64748b); }
+/* v28.6.19.20.28.9.9：轉交客服主要互動色統一使用 Widget 正式品牌主色 --ai-primary；次要操作維持中性色，error/success 保留語意色。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-ai-summary-btn { border:1px solid color-mix(in srgb, var(--ai-primary) 32%, rgba(148,163,184,.28)); border-radius:999px; padding:.38rem .68rem; background:color-mix(in srgb, var(--ai-primary) 8%, #fff); color:var(--ai-primary); font-size:.76rem; line-height:1.2; font-weight:800; cursor:pointer; white-space:nowrap; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-ai-summary-btn:hover { background:color-mix(in srgb, var(--ai-primary) 14%, #fff); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-ai-summary-btn:focus-visible { outline:2px solid var(--ai-primary); outline-offset:2px; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-ai-summary-btn:disabled { opacity:.58; cursor:wait; }
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-support-ai-summary-btn { background:color-mix(in srgb, var(--ai-primary) 14%, rgba(15,23,42,.92)); border-color:color-mix(in srgb, var(--ai-primary) 38%, rgba(148,163,184,.28)); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-status { margin: 0 0 .85rem; padding: .7rem .8rem; border-radius: .85rem; font-size: .82rem; line-height: 1.5; background: color-mix(in srgb, var(--ai-primary) 10%, var(--ai-surface)); color: var(--ai-assistant-widget-text, #1e293b); border: 1px solid color-mix(in srgb, var(--ai-primary) 20%, transparent); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-status[data-tone="error"] { background: rgba(220, 38, 38, .10); border-color: rgba(220, 38, 38, .24); color: #b91c1c; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-status[data-tone="success"] { background: rgba(22, 163, 74, .10); border-color: rgba(22, 163, 74, .22); color: #15803d; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-input,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-textarea {
+  width: 100%; border: 1px solid rgba(148, 163, 184, .42); border-radius: .9rem; padding: .68rem .75rem;
+  background: rgba(248, 250, 252, .9); color: inherit; font: inherit; font-size: .88rem; outline: none;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-textarea { resize: vertical; min-height: 7rem; line-height: 1.55; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-input:focus,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-textarea:focus { border-color: var(--ai-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai-primary) 16%, transparent); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-consent { display: flex; align-items: flex-start; gap: .55rem; font-size: .82rem; line-height: 1.55; color: var(--ai-assistant-widget-muted, #64748b); margin: .35rem 0 .95rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-consent input { margin-top: .24rem; accent-color: var(--ai-primary); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-footer { display: flex; justify-content: flex-end; gap: .65rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn { border: 0; border-radius: 999px; padding: .62rem 1rem; font-weight: 800; cursor: pointer; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn.is-cancel { background: rgba(148, 163, 184, .16); color: inherit; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn.is-submit { background: var(--ai-primary); color: var(--ai-primary-contrast); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn.is-submit:hover:not(:disabled) { background: color-mix(in srgb, var(--ai-primary) 88%, black); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn.is-submit:focus-visible { outline: 2px solid var(--ai-primary); outline-offset: 2px; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn:disabled { opacity: .62; cursor: not-allowed; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn.is-submit:disabled { opacity: .78; }
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-support-card { background: rgba(15, 23, 42, .98); border-color: rgba(148, 163, 184, .28); }
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-support-input,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-support-textarea { background: rgba(15, 23, 42, .88); border-color: rgba(148, 163, 184, .32); }
+@media (max-width: 520px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-dialog { padding: .75rem; align-items: flex-end; }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-card { width: 100%; max-height: 88vh; border-radius: .95rem; }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-grid { grid-template-columns: 1fr; gap: .1rem; }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-field-head { align-items:stretch; }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-ai-summary-btn { width:100%; text-align:center; }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-footer { flex-direction: column-reverse; }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-support-btn { width: 100%; }
+}
+
+/* v28.6.19.20.17：LINE 提問者身分綁定與接續。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-continuation[hidden] { display: none !important; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-continuation {
+  margin: .75rem 0 .95rem; padding: .9rem; border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 24%, rgba(148, 163, 184, .28));
+  background: color-mix(in srgb, var(--ai-primary) 7%, rgba(248, 250, 252, .96));
+  display: flex; flex-direction: column; gap: .65rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-continuation-head { display: flex; justify-content: space-between; gap: .75rem; align-items: flex-start; flex-wrap: wrap; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-continuation-head strong { font-size: .95rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-continuation-head span,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-continuation p,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-account,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-manual span { font-size: .82rem; line-height: 1.55; color: var(--ai-assistant-widget-muted, #64748b); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-qr { width: 8.5rem; max-width: 100%; align-self: center; border-radius: .85rem; border: 1px solid rgba(148, 163, 184, .3); background: #fff; padding: .35rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-binding-qr-wrap { display:flex; flex-direction:column; align-items:center; gap:.4rem; padding:.75rem; border:1px solid rgba(6,199,85,.22); border-radius:1rem; background:rgba(255,255,255,.7); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-binding-qr-label { font-size:.82rem; font-weight:800; color:var(--ai-assistant-widget-text,#0f172a); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-binding-qr-wrap small { font-size:.74rem; color:var(--ai-assistant-widget-muted,#64748b); text-align:center; line-height:1.5; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-fallback { width:100%; border-top:1px solid rgba(148,163,184,.22); padding-top:.5rem; text-align:center; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-fallback summary { cursor:pointer; font-size:.78rem; font-weight:700; color:var(--ai-assistant-widget-muted,#64748b); }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-fallback[open] { display:flex; flex-direction:column; align-items:center; gap:.45rem; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-fallback p { width:100%; margin:0; text-align:center; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-qr.is-fallback { display:block; width:7rem; margin-inline:auto; opacity:.9; }
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-line-binding-qr-wrap { background:rgba(15,23,42,.52); border-color:rgba(34,197,94,.28); }
+
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .55rem; width: 100%; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-actions .ai-assistant-widget-support-btn { text-align: center; text-decoration: none; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-manual { display: flex; flex-direction: column; align-items:center; gap: .3rem; width:100%; padding: .65rem .7rem; border-radius: .85rem; background: rgba(255,255,255,.62); text-align:center; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-manual strong { display:inline-flex; justify-content:center; letter-spacing: .08em; font-size: 1.05rem; text-align:center; }
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-line-continuation { background: rgba(30, 41, 59, .9); border-color: rgba(148, 163, 184, .28); }
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-line-manual { background: rgba(15, 23, 42, .62); }
+
+/* v28.6.19.20.21：轉交客服必填警示與 LINE 接續操作置中。
+   必填/條件必填錯誤改走 error tone；LINE 主要動作、備援 QR 與驗證碼採一致置中規則。 */
+@media (max-width: 520px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-actions { flex-direction: column; align-items: center; }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-line-actions .ai-assistant-widget-support-btn { width: min(100%, 18rem); }
+}
+
+
+.ai-assistant-widget-line-chat-start{display:flex;flex-direction:column;align-items:center;gap:.38rem;margin:.8rem auto;padding:.78rem .9rem;max-width:31rem;border:1px dashed rgba(38,125,79,.32);border-radius:.8rem;background:rgba(6,199,85,.055);text-align:center}
+.ai-assistant-widget-line-chat-start>span{font-size:.78rem;color:#62736b}
+.ai-assistant-widget-line-chat-start>strong{font-size:.94rem;color:#1f5138;word-break:break-word}
+.ai-assistant-widget-line-chat-start>small{font-size:.76rem;color:#718079;line-height:1.5}.ai-assistant-widget-line-device-hint{max-width:34rem;margin:.7rem auto;text-align:center;line-height:1.6}.ai-assistant-widget-line-chat-qr-wrap{display:flex;flex-direction:column;align-items:center;gap:.42rem;margin:.8rem auto;padding:.82rem .9rem;max-width:20rem;border:1px solid rgba(38,125,79,.22);border-radius:.86rem;background:rgba(255,255,255,.7);text-align:center}.ai-assistant-widget-line-chat-qr-wrap>span{font-size:.82rem;font-weight:800;color:#284f3c}.ai-assistant-widget-line-chat-qr-wrap>small{font-size:.74rem;color:#718079;line-height:1.5}.ai-assistant-widget-line-qr.is-chat-start{display:block;margin:0 auto;max-width:12rem}
+
+
+/* v28.6.19.20.28.9.4：Widget 外觀設定辨識度收斂。
+   panel-style 只控制 Surface / 背景透明度 / 模糊 / 邊界層次，不改品牌主色、按鈕色或回答識別色。
+   soft 保留高可讀性的輕透明表面；solid 使用完全不透明表面與較明確邊界。 */
+.gs-ai-widget.ai-assistant-widget-root.panel-style-soft .ai-assistant-widget-panel {
+  background: color-mix(in srgb, var(--ai-surface) 92%, transparent);
+  border-color: color-mix(in srgb, var(--ai-border) 78%, transparent);
+  box-shadow: 0 18px 44px rgba(15, 23, 42, .12);
+  -webkit-backdrop-filter: blur(16px) saturate(1.06);
+  backdrop-filter: blur(16px) saturate(1.06);
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-style-soft .ai-assistant-widget-body {
+  background: color-mix(in srgb, var(--ai-surface-soft) 88%, transparent);
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-style-soft .ai-assistant-widget-footer {
+  background: color-mix(in srgb, var(--ai-surface) 92%, transparent);
+  border-top-color: color-mix(in srgb, var(--ai-border) 74%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-style-soft :is(
+  .ai-assistant-widget-welcome,
+  .ai-assistant-widget-suggestions-wrap,
+  .ai-assistant-widget-input-row,
+  .ai-assistant-widget-empty.ai-assistant-widget-empty-card
+) {
+  background: color-mix(in srgb, var(--ai-surface) 94%, transparent);
+  border-color: color-mix(in srgb, var(--ai-border) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-style-solid .ai-assistant-widget-panel {
+  background: var(--ai-surface);
+  border-color: color-mix(in srgb, var(--ai-border) 72%, var(--ai-text-muted) 28%);
+  box-shadow: 0 20px 46px rgba(15, 23, 42, .16);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-style-solid .ai-assistant-widget-body {
+  background: var(--ai-surface-soft);
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-style-solid .ai-assistant-widget-footer {
+  background: var(--ai-surface);
+  border-top-color: var(--ai-border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-style-solid :is(
+  .ai-assistant-widget-welcome,
+  .ai-assistant-widget-suggestions-wrap,
+  .ai-assistant-widget-input-row,
+  .ai-assistant-widget-empty.ai-assistant-widget-empty-card
+) {
+  background: var(--ai-surface);
+  border-color: var(--ai-border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark.panel-style-soft .ai-assistant-widget-panel {
+  box-shadow: 0 22px 52px rgba(2, 6, 23, .38);
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark.panel-style-solid .ai-assistant-widget-panel {
+  box-shadow: 0 22px 52px rgba(2, 6, 23, .48);
+}
+
+/* v28.6.19.20.29.0.1 ~ v28.6.19.20.29.1.0.9：AI 助理回答頭像產品化收斂。
+   v29.0.4 將後台預覽與 Widget runtime 收斂為同一套預設 SVG 視覺，並提高圖形在圓形頭像容器中的實際占比。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell {
+  display: grid;
+  grid-template-columns: 34px minmax(0,1fr);
+  gap: .42rem;
+  align-items: start;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell.without-assistant-avatar {
+  display: block;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-avatar-default {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-avatar-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge.has-custom-avatar {
+  background: var(--ai-surface, #fff);
+  color: transparent;
+  box-shadow: 0 0 0 1px var(--ai-border, rgba(148,163,184,.25));
+}
+
+/* v28.6.19.20.29.1.0.9：答案泡泡圓角依 AI 助理頭像顯示狀態收斂。
+   - 顯示頭像：左上角為直角，讓回答泡泡從頭像旁自然延伸。
+   - 不顯示頭像：維持左下角直角，保留無頭像時原本的回答泡泡識別。
+   直接沿用既有 without-assistant-avatar 狀態，不新增額外設定。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell:not(.without-assistant-avatar) > .ai-assistant-widget-answer-block {
+  border-radius: 0 .65rem .65rem .65rem !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell.without-assistant-avatar > .ai-assistant-widget-answer-block {
+  border-radius: .65rem .65rem .65rem 0 !important;
+}
+@media (max-width: 640px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell {
+    grid-template-columns: 30px minmax(0,1fr);
+    gap: .34rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell.without-assistant-avatar {
+    display: block;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-radius: 999px;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-avatar-default {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+
+/* v28.6.19.20.29.1.0.9：快速提問跨對話狀態視覺一致性收斂。
+   「尚未開始對話」與「已有對話內容」使用同一套 Surface、圓角、邊界與外距；
+   不再因 is-pre-conversation / is-post-conversation 產生兩套外觀。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap.is-collapsed,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap.is-collapsed-to-bar,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap.is-expanded {
+  margin: .72rem .72rem .56rem !important;
+  background: var(--ai-surface);
+  border: 1px solid rgb(100 116 139 / 22%) !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  box-shadow: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-suggestions-wrap,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-suggestions-wrap.is-collapsed,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-suggestions-wrap.is-collapsed-to-bar,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-suggestions-wrap.is-expanded {
+  border-color: rgba(203, 213, 225, .36) !important;
+}
+@media (max-width: 520px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap.is-collapsed,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap.is-collapsed-to-bar,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-suggestions-wrap.is-expanded {
+    margin: .58rem .54rem .48rem !important;
+  }
+}
+
+/* v28.6.19.20.29.1.0.9：左右下角視窗新增側邊「只調整寬度」控制帶。
+   - right-bottom-window：左側邊界水平調整，操作語意與 drawer-right 相同。
+   - left-bottom-window：右側邊界水平調整，操作語意與 drawer-left 相同。
+   - 原本角落控制點仍保留寬高同步調整；手機與全螢幕仍不顯示任何 resize handle。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-resize-handle-horizontal {
+  display: none !important;
+}
+
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-resize-handle-horizontal:focus-visible {
+  box-shadow: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle-horizontal,
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle-horizontal {
+  display: block !important;
+  top: 36px !important;
+  bottom: 12px !important;
+  width: 14px !important;
+  height: auto !important;
+  border-radius: 999px !important;
+  cursor: ew-resize !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle-horizontal {
+  right: auto !important;
+  left: -7px !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle-horizontal {
+  right: -7px !important;
+  left: auto !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle-horizontal::before,
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle-horizontal::before {
+  width: 4px !important;
+  height: 100% !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle-horizontal::after,
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle-horizontal::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 3px !important;
+  height: 46px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(71, 85, 105, .32) !important;
+  transform: translate(-50%, -50%) !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle-horizontal:hover::after,
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle-horizontal:focus-visible::after,
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle-horizontal:hover::after,
+.gs-ai-widget.ai-assistant-widget-root.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle-horizontal:focus-visible::after,
+.gs-ai-widget.ai-assistant-widget-root.is-resizing-panel.panel-mode-right-bottom-window .ai-assistant-widget-resize-handle-horizontal::after,
+.gs-ai-widget.ai-assistant-widget-root.is-resizing-panel.panel-mode-left-bottom-window .ai-assistant-widget-resize-handle-horizontal::after {
+  background: color-mix(in srgb, var(--ai-primary) 72%, transparent) !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.is-mobile-viewport .ai-assistant-widget-resize-handle-horizontal,
+.gs-ai-widget.ai-assistant-widget-root.is-mobile-fullscreen-mode .ai-assistant-widget-resize-handle-horizontal,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-modal-dialog:fullscreen .ai-assistant-widget-resize-handle-horizontal {
+  display: none !important;
+}
+
+
+/* v28.6.19.22.0.0.65｜Widget Design System v1
+   回答主體優先；Surface 以邊界與留白區分，不用大量陰影堆層。 */
+.gs-ai-widget .ai-assistant-widget-panel{border-radius:var(--ai-radius-lg)}
+.gs-ai-widget .ai-assistant-widget-suggestions-wrap,
+.gs-ai-widget .ai-assistant-widget-welcome,
+.gs-ai-widget .ai-assistant-widget-empty{border-radius:var(--ai-radius-md);box-shadow:none}
+.gs-ai-widget .ai-assistant-widget-message.assistant{box-shadow:none}
+.gs-ai-widget .ai-assistant-widget-message-meta,
+.gs-ai-widget .ai-assistant-widget-references,
+.gs-ai-widget .ai-assistant-widget-feedback{box-shadow:none}
+.gs-ai-widget .ai-assistant-widget-icon-btn,
+.gs-ai-widget .ai-assistant-widget-feedback button{border-radius:var(--ai-radius-sm)}
+.gs-ai-widget .ai-assistant-widget-launcher{box-shadow:0 8px 22px rgba(15,23,42,.18)}
+.gs-ai-widget .ai-assistant-widget-input-row{gap:var(--ai-space-2)}
+@media(max-width:640px){
+  .gs-ai-widget .ai-assistant-widget-panel{border-radius:0}
+  .gs-ai-widget .ai-assistant-widget-welcome,
+  .gs-ai-widget .ai-assistant-widget-suggestions-wrap{border-radius:var(--ai-radius-md)}
+}
+
+/* v28.6.19.22.0.0.78｜Widget 首屏對話化體驗
+   歡迎區與重新開始空訊息共用正式 AI 回答的「頭像 + 泡泡」語言，不再使用獨立說明卡。
+   元件顯示順序統一由下方「Widget 首屏流程修正」契約控制，避免重複與矛盾的 order 規則。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-welcome.ai-assistant-widget-intro-message,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-empty.ai-assistant-widget-intro-message {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: left;
+  max-width: none;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-welcome.ai-assistant-widget-intro-message {
+  margin: .72rem 1rem .45rem;
+  padding: 0;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-empty.ai-assistant-widget-intro-message {
+  align-self: stretch;
+  width: 100%;
+  margin: .12rem 0 .2rem;
+  padding: 0;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-assistant-shell {
+  width: 100%;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-answer-block {
+  background: var(--ai-surface);
+  border: 1px solid rgb(100 116 139 / 16%) !important;
+  box-shadow: none;
+  color: var(--ai-text-strong);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content {
+  display: flex;
+  flex-direction: column;
+  gap: .28rem;
+  min-width: 0;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-welcome-kicker,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-kicker {
+  margin: 0 0 .08rem;
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .045em;
+  color: var(--ai-primary);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-welcome-title,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-title {
+  margin: 0;
+  font-size: .94rem;
+  line-height: 1.48;
+  font-weight: 800;
+  color: var(--ai-text-strong);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-welcome-text,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-text,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-list {
+  margin-top: .08rem;
+  font-size: .82rem;
+  line-height: 1.62;
+  color: var(--ai-text-muted);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-list {
+  padding-left: 1.08rem;
+  gap: .28rem;
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-intro-answer-block {
+  border-color: rgb(148 163 184 / 18%) !important;
+}
+@media (max-width: 640px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-welcome.ai-assistant-widget-intro-message {
+    margin: .56rem .72rem .32rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-welcome-title,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-title {
+    font-size: .88rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-welcome-text,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-text,
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-intro-content .ai-assistant-widget-empty-list {
+    font-size: .78rem;
+  }
+}
+
+
+
+/* v28.6.19.22.0.0.78｜Widget 首屏流程修正
+   1. 快速提問固定在上方，不因首次進入、重新開始或開始對話而改變位置。
+   2. Welcome / Empty 以 AI 對話泡泡由上往下排列，不再垂直置中。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-body > .ai-assistant-widget-suggestions-wrap { order: 1 !important; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-body > .ai-assistant-widget-welcome { order: 2 !important; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-body > .ai-assistant-widget-messages { order: 3 !important; }
+.gs-ai-widget.ai-assistant-widget-root.is-reset-screen .ai-assistant-widget-body > .ai-assistant-widget-messages { order: 2 !important; }
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-body > .ai-assistant-widget-scroll-latest { order: 4 !important; }
+.gs-ai-widget.ai-assistant-widget-root.is-initial-screen.is-pre-conversation.has-visible-welcome .ai-assistant-widget-welcome[aria-hidden="false"] {
+  width: auto !important;
+  max-width: none !important;
+  margin: .62rem 1rem .38rem !important;
+  margin-inline: 1rem !important;
+  align-self: stretch !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.is-initial-screen.is-pre-conversation.has-visible-welcome.has-suggestions .ai-assistant-widget-welcome[aria-hidden="false"],
+.gs-ai-widget.ai-assistant-widget-root.is-initial-screen.is-pre-conversation.has-visible-welcome:not(.has-suggestions) .ai-assistant-widget-welcome[aria-hidden="false"] {
+  margin-top: .62rem !important;
+  margin-bottom: .38rem !important;
+}
+.gs-ai-widget.ai-assistant-widget-root.is-reset-screen.is-pre-conversation.has-visible-empty-messages .ai-assistant-widget-messages {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  padding-top: .62rem;
+}
+.gs-ai-widget.ai-assistant-widget-root.is-reset-screen.is-pre-conversation.has-visible-empty-messages .ai-assistant-widget-empty.ai-assistant-widget-empty-card {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  align-self: stretch !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge[data-preset-code="assistant-platform"] {
+  background: color-mix(in srgb, var(--ai-primary) 7%, var(--ai-surface, #fff));
+  color: var(--ai-primary);
+  border: 1px solid color-mix(in srgb, var(--ai-primary) 18%, var(--ai-border, #d8dee8));
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge[data-preset-code="assistant-platform"] .ai-assistant-widget-assistant-avatar-default {
+  width: 32px;
+  height: 32px;
+}
+@media (max-width: 640px) {
+  .gs-ai-widget.ai-assistant-widget-root.is-initial-screen.is-pre-conversation.has-visible-welcome .ai-assistant-widget-welcome[aria-hidden="false"] {
+    margin: .5rem .72rem .3rem !important;
+    margin-inline: .72rem !important;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge[data-preset-code="assistant-platform"] .ai-assistant-widget-assistant-avatar-default {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* v28.6.19.22.0.0.79｜assistant-platform 頭像視覺中心校正。
+   SVG viewBox 已將品牌圖示幾何置於 64×64 視覺中心；此處再明確固定 SVG box 在 badge 的水平 / 垂直中心，避免 inline baseline 造成偏移感。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge[data-preset-code="assistant-platform"] {
+  align-items: center;
+  justify-content: center;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-badge[data-preset-code="assistant-platform"] .ai-assistant-widget-assistant-avatar-default {
+  display: block;
+  margin: auto;
+  flex: 0 0 auto;
+}
+
+
+
+/* v28.6.19.22.0.0.152：Widget 提問歷史箭頭貼合極簡樣式。
+   上下箭頭移除按鈕框線並以 gap: 0 貼合；交界處使用直角、只保留整組外側圓角。
+   Hover 背景與 focus-visible 可視焦點完整保留。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-nav {
+  flex: 0 0 auto;
+  width: 24px;
+  min-width: 24px;
+  height: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn {
+  width: 24px;
+  min-width: 24px;
+  height: 18px;
+  min-height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: #f8fafc;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background-color .16s ease, color .16s ease, opacity .16s ease;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn.is-prev {
+  border-radius: .4rem .4rem 0 0;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn.is-next {
+  border-radius: 0 0 .4rem .4rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn .ai-assistant-widget-btn-icon {
+  width: 13px;
+  height: 13px;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn:hover:not(:disabled) {
+  background: #eef2f7;
+  color: var(--ai-primary);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ai-primary) 24%, transparent);
+  outline-offset: 1px;
+  box-shadow: none !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn:disabled {
+  opacity: .34;
+  cursor: not-allowed;
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-question-history-btn {
+  background: rgba(15, 23, 42, .72);
+  color: #cbd5e1;
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-question-history-btn:hover:not(:disabled) {
+  background: rgba(30, 41, 59, .92);
+  color: #ffffff;
+}
+@media (max-width: 420px) {
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-nav {
+    width: 22px;
+    min-width: 22px;
+    height: 36px;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn {
+    width: 22px;
+    min-width: 22px;
+    height: 17px;
+    min-height: 17px;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn.is-prev {
+    border-radius: .36rem .36rem 0 0;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-btn.is-next {
+    border-radius: 0 0 .36rem .36rem;
+  }
+}
+
+
+/* Widget 產品視覺體驗第一階段收斂（沿用既有已驗收設計）
+   首屏才帶品牌氛圍；開始對話後回到乾淨閱讀面。回答主體 > 引用 > 進階資訊 > 回饋，維持清楚層級。 */
+.gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-body {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb,var(--ai-primary) 9%, transparent) 0 70px, transparent 71px),
+    radial-gradient(circle at 88% 12%, transparent 0 96px, color-mix(in srgb,var(--ai-primary) 5%, transparent) 97px 98px, transparent 99px),
+    linear-gradient(145deg, color-mix(in srgb,var(--ai-primary-softer) 34%, #fff) 0%, #fff 48%, color-mix(in srgb,var(--ai-primary-softer) 18%, #fff) 100%);
+}
+.gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-body::after {
+  content:"";
+  position:absolute;
+  right:1.15rem;
+  bottom:1.15rem;
+  width:92px;
+  height:54px;
+  opacity:.46;
+  pointer-events:none;
+  background-image:radial-gradient(circle,color-mix(in srgb,var(--ai-primary) 25%, transparent) 0 1.25px,transparent 1.5px);
+  background-size:16px 16px;
+  z-index:0;
+}
+.gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-suggestions-wrap,
+.gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-welcome,
+.gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-messages,
+.gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-scroll-latest {
+  position:relative;
+  z-index:1;
+}
+.gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-intro-answer-block {
+  background:rgba(255,255,255,.94);
+  border-color:color-mix(in srgb,var(--ai-primary) 12%, var(--ai-border,#d8dee8)) !important;
+}
+.gs-ai-widget .ai-assistant-widget-answer-block {
+  border-color:rgba(148,163,184,.18);
+  background:#fff;
+}
+.gs-ai-widget .ai-assistant-widget-answer-content {
+  color:var(--ai-text-strong);
+}
+.gs-ai-widget .ai-assistant-widget-message-meta,
+.gs-ai-widget .ai-assistant-widget-references {
+  margin-top:.5rem;
+  background:rgba(248,250,252,.74);
+  border:1px solid rgba(148,163,184,.14);
+  border-radius:.82rem;
+  padding:.16rem .48rem .28rem;
+}
+.gs-ai-widget .ai-assistant-widget-message-meta-summary,
+.gs-ai-widget .ai-assistant-widget-references-summary {
+  min-height:34px;
+  color:#475569;
+}
+.gs-ai-widget .ai-assistant-widget-references[open],
+.gs-ai-widget .ai-assistant-widget-message-meta[open] {
+  background:#fbfdff;
+}
+.gs-ai-widget .ai-assistant-widget-feedback {
+  margin-top:.42rem;
+  padding:.56rem .54rem .16rem;
+  border-top:1px solid rgba(148,163,184,.12);
+  background:transparent;
+}
+.gs-ai-widget .ai-assistant-widget-feedback-label {
+  color:#64748b;
+  font-size:.75rem;
+  font-weight:700;
+}
+.gs-ai-widget .ai-assistant-widget-feedback button {
+  min-height:31px;
+  background:#fff;
+  border-color:rgba(148,163,184,.20);
+}
+.gs-ai-widget .ai-assistant-widget-reference-item {
+  background:#fff;
+  border-color:rgba(148,163,184,.16);
+}
+@media(max-width:640px){
+  .gs-ai-widget.ai-assistant-widget-root.is-pre-conversation .ai-assistant-widget-body::after {
+    right:.55rem; bottom:.7rem; width:72px; height:44px; background-size:14px 14px; opacity:.34;
+  }
+  .gs-ai-widget .ai-assistant-widget-message-meta,
+  .gs-ai-widget .ai-assistant-widget-references { padding-left:.4rem; padding-right:.4rem; }
+  .gs-ai-widget .ai-assistant-widget-feedback { padding-left:.4rem; padding-right:.4rem; }
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark.is-pre-conversation .ai-assistant-widget-body {
+  background:linear-gradient(145deg,rgba(15,23,42,.98),rgba(17,24,39,.98));
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-reference-item {
+  background:rgba(15,23,42,.56);
+  border-color:rgba(148,163,184,.18);
+}
+
+/* v0.11.1｜Widget 對話時間
+   低干擾顯示每則訊息時間；使用者時間跟隨提問泡泡，AI 時間放在回答卡底部。 */
+.gs-ai-widget .ai-assistant-widget-message-time{
+  display:block;
+  margin-top:.34rem;
+  color:#94a3b8;
+  font-size:.66rem;
+  font-weight:600;
+  line-height:1.25;
+  letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.gs-ai-widget .ai-assistant-widget-message.user>.ai-assistant-widget-message-time{
+  color:rgba(255,255,255,.72);
+  text-align:right;
+}
+.gs-ai-widget .ai-assistant-widget-answer-block>.ai-assistant-widget-message-time.is-assistant{
+  margin-top:.18rem;
+  color:#94a3b8;
+  text-align:left;
+}
+.gs-ai-widget.theme-dark .ai-assistant-widget-answer-block>.ai-assistant-widget-message-time.is-assistant{
+  color:#94a3b8;
+}
+@media(max-width:560px){
+  .gs-ai-widget .ai-assistant-widget-message-time{font-size:.64rem}
+}
+
+/* v0.11.3｜Widget 快速提問互動、回答附屬區塊對齊與時間圖示
+   1) 快速提問標題列可點擊收合 / 展開；右側按鈕仍保留正式無障礙操作。
+   2) 回答正文 / 引用來源 / 進階資訊 / 回饋共用同一內容欄與同一寬度。
+   3) 訊息時間左側加入內建 SVG 時鐘圖示，不引入外部 icon dependency。 */
+.gs-ai-widget .ai-assistant-widget-suggestions-header.is-toggle-enabled{
+  cursor:pointer;
+  border-radius:.62rem;
+  transition:background-color .16s ease,color .16s ease;
+}
+.gs-ai-widget .ai-assistant-widget-suggestions-header.is-toggle-enabled:hover{
+  background:color-mix(in srgb,var(--ai-primary) 5%, transparent);
+}
+.gs-ai-widget .ai-assistant-widget-suggestions-header.is-toggle-enabled:active{
+  background:color-mix(in srgb,var(--ai-primary) 8%, transparent);
+}
+
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-content{
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-content > .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-content > .ai-assistant-widget-reference-state,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-content > .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-content > .ai-assistant-widget-feedback{
+  width:var(--ai-answer-block-max-width,90%) !important;
+  max-width:100% !important;
+  box-sizing:border-box;
+  margin-left:0 !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell:not(.without-assistant-avatar) > .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block{
+  border-radius:0 .65rem .65rem .65rem !important;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-assistant-shell.without-assistant-avatar > .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block{
+  border-radius:.65rem .65rem .65rem 0 !important;
+}
+
+.gs-ai-widget .ai-assistant-widget-message-time{
+  display:inline-flex;
+  align-items:center;
+  gap:.24rem;
+  width:max-content;
+  max-width:100%;
+}
+.gs-ai-widget .ai-assistant-widget-message-time-icon{
+  width:.72rem;
+  height:.72rem;
+  flex:0 0 .72rem;
+  opacity:.9;
+}
+.gs-ai-widget .ai-assistant-widget-message-time-text{
+  min-width:0;
+}
+.gs-ai-widget .ai-assistant-widget-message.user > .ai-assistant-widget-message-time{
+  margin-left:auto;
+}
+.gs-ai-widget .ai-assistant-widget-answer-block > .ai-assistant-widget-message-time.is-assistant{
+  margin-right:auto;
+}
+@media(max-width:640px){
+  .gs-ai-widget .ai-assistant-widget-message-time-icon{
+    width:.68rem;
+    height:.68rem;
+    flex-basis:.68rem;
+  }
+}
+
+
+/* v0.11.4｜Widget 回答回饋圖示按鈕
+   「有幫助 / 待改善」改為純圖示按鈕；保留 title / aria-label / aria-pressed / focus / selected。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:.38rem;
+  width:auto;
+  flex:0 0 auto;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-icon-btn{
+  width:2.15rem;
+  height:2.15rem;
+  min-width:2.15rem;
+  min-height:2.15rem;
+  padding:0 !important;
+  flex:0 0 2.15rem !important;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:999px;
+  line-height:1;
+  color:var(--ai-text-muted);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-icon-btn .ai-assistant-widget-btn-icon{
+  width:1.05rem;
+  height:1.05rem;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-icon-btn:hover:not(:disabled){
+  color:var(--ai-primary);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-icon-btn.is-helpful.is-selected{
+  color:#15803d;
+  border-color:rgba(22,163,74,.34) !important;
+  background:rgba(240,253,244,.98);
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback .ai-assistant-widget-feedback-icon-btn.is-needs-improvement.is-selected{
+  color:#b45309;
+  border-color:rgba(217,119,6,.36) !important;
+  background:rgba(255,251,235,.98);
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-feedback .ai-assistant-widget-feedback-icon-btn.is-helpful.is-selected{
+  color:#86efac;
+  border-color:rgba(74,222,128,.34) !important;
+  background:rgba(20,83,45,.38);
+}
+.gs-ai-widget.ai-assistant-widget-root.theme-dark .ai-assistant-widget-feedback .ai-assistant-widget-feedback-icon-btn.is-needs-improvement.is-selected{
+  color:#fcd34d;
+  border-color:rgba(251,191,36,.34) !important;
+  background:rgba(120,53,15,.36);
+}
+@media(max-width:420px){
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-main{
+    flex-direction:row;
+    align-items:center;
+    gap:.45rem;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-actions{
+    width:auto;
+    margin-left:auto;
+    align-self:center;
+  }
+  .gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-feedback-actions .ai-assistant-widget-feedback-icon-btn{
+    flex:0 0 2.15rem !important;
+    width:2.15rem;
+  }
+}
+
+
+/* v0.11.6｜Widget 全螢幕回答附屬區塊對齊修正
+   全螢幕舊規則會將 answer-block 強制為 100%；因此共用 assistant-content 下的
+   進階資訊、引用來源、無引用狀態與回饋必須同步 100%，避免正文與附屬區塊寬度分離。 */
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-reference-state,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-feedback,
+.gs-ai-widget.ai-assistant-widget-root.is-native-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block,
+.gs-ai-widget.ai-assistant-widget-root.is-native-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root.is-native-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-reference-state,
+.gs-ai-widget.ai-assistant-widget-root.is-native-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root.is-native-fullscreen-active .ai-assistant-widget-assistant-content > .ai-assistant-widget-feedback,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-fallback .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-fallback .ai-assistant-widget-assistant-content > .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-fallback .ai-assistant-widget-assistant-content > .ai-assistant-widget-reference-state,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-fallback .ai-assistant-widget-assistant-content > .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root.is-fullscreen-fallback .ai-assistant-widget-assistant-content > .ai-assistant-widget-feedback,
+.gs-ai-widget.ai-assistant-widget-root.is-mobile-fullscreen-mode .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block,
+.gs-ai-widget.ai-assistant-widget-root.is-mobile-fullscreen-mode .ai-assistant-widget-assistant-content > .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root.is-mobile-fullscreen-mode .ai-assistant-widget-assistant-content > .ai-assistant-widget-reference-state,
+.gs-ai-widget.ai-assistant-widget-root.is-mobile-fullscreen-mode .ai-assistant-widget-assistant-content > .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root.is-mobile-fullscreen-mode .ai-assistant-widget-assistant-content > .ai-assistant-widget-feedback,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-modal-dialog:fullscreen .ai-assistant-widget-assistant-content > .ai-assistant-widget-answer-block,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-modal-dialog:fullscreen .ai-assistant-widget-assistant-content > .ai-assistant-widget-message-meta,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-modal-dialog:fullscreen .ai-assistant-widget-assistant-content > .ai-assistant-widget-reference-state,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-modal-dialog:fullscreen .ai-assistant-widget-assistant-content > .ai-assistant-widget-references,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-modal-dialog:fullscreen .ai-assistant-widget-assistant-content > .ai-assistant-widget-feedback{
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  margin-left:0 !important;
+  margin-right:0 !important;
+  box-sizing:border-box;
+}
+
+
+/* v0.11.9｜Widget 多列輸入時左右操作區垂直置中
+   textarea 高度因多列輸入而增加時，左側提問歷史與右側重新開始 / 送出按鈕
+   應相對整個 input-row 垂直置中；不改 textarea auto-resize 與 RWD 尺寸規則。 */
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-input-row{
+  align-items:center;
+}
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-question-history-nav,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-input-reset,
+.gs-ai-widget.ai-assistant-widget-root .ai-assistant-widget-send{
+  align-self:center;
 }
