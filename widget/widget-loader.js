@@ -1,8 +1,6 @@
 (function () {
   /*
    * Widget loader 會自動補齊以下依賴：
-   * - assets/vendor/bootstrap/bootstrap.min.css
-   * - assets/vendor/fontawesome/css/all.min.css
    * - widget.css
    * - widget.bundle.js
    * 因此交付時不能只複製 loader，本版也會依 loader 版本參數替 CSS / JS 加上快取版本。
@@ -11,40 +9,28 @@
   if (!currentScript) return;
   var scriptUrl = new URL(currentScript.src, window.location.href);
   var baseUrl = scriptUrl.origin + scriptUrl.pathname.substring(0, scriptUrl.pathname.lastIndexOf('/') + 1);
-  var loaderVersion = '28.6.19.19.296';
-  var scriptVersion = (scriptUrl.searchParams.get('v') || scriptUrl.searchParams.get('ver') || '').trim();
-  var dataAssetVersion = (currentScript.dataset.assetVersion || '').trim();
-  var assetVersion = (dataAssetVersion || scriptVersion || loaderVersion || '').trim();
+  var loaderVersion = '0.11.9';
+  var scriptVersion = (scriptUrl.searchParams.get('v') || '').trim();
+  var assetVersion = (scriptVersion || loaderVersion || '').trim();
 
   function buildLoaderDiagnostics() {
     var rawScriptSrc = currentScript.getAttribute('src') || '';
     var hasVersionQuery = !!scriptVersion;
-    var hasAssetVersion = !!dataAssetVersion;
     var issues = [];
     var suggestions = [];
 
     if (!hasVersionQuery) {
-      issues.push('widget-loader.js 的 src 沒有帶 ?v 或 ?ver 版本參數。');
-      suggestions.push('請檢查外部嵌入頁是否仍使用舊嵌入碼，並將 src 改為 widget-loader.js?v=' + loaderVersion + '。');
-    }
-
-    if (!hasAssetVersion) {
-      issues.push('script 標籤沒有設定 data-asset-version。');
-      suggestions.push('請在嵌入碼補上 data-asset-version="' + loaderVersion + '"，讓 loader 載入同版 widget.css / widget.bundle.js。');
+      issues.push('widget-loader.js 的 src 沒有帶 ?v= 版本參數。');
+      suggestions.push('請將 src 改為 widget-loader.js?v=' + loaderVersion + '。Loader 會自動把同一版本套用到 CSS 與 bundle。');
     }
 
     if (scriptVersion && scriptVersion !== loaderVersion) {
       issues.push('widget-loader.js 的網址版本是 ' + scriptVersion + '，但目前 loader 程式版本是 ' + loaderVersion + '。');
-      suggestions.push('請確認 IIS 實際部署目錄、公司對外頁面、Proxy/CDN 是否仍快取舊版 loader 或舊 HTML。');
+      suggestions.push('請確認 IIS 實際部署目錄、外部嵌入頁、Proxy/CDN 或 CMS 快取是否仍保留舊版 loader 網址。');
     }
 
-    if (dataAssetVersion && dataAssetVersion !== loaderVersion) {
-      issues.push('data-asset-version 是 ' + dataAssetVersion + '，但目前 loader 程式版本是 ' + loaderVersion + '。');
-      suggestions.push('請同步更新嵌入碼中的 data-asset-version，避免 loader 與 bundle/css 版本不同。');
-    }
-
-    if (rawScriptSrc && rawScriptSrc.indexOf('?') < 0 && !hasAssetVersion) {
-      suggestions.push('若重新整理後時有時無版本號，通常是外部 HTML 頁面、Layout、CMS 區塊或 IIS/Proxy 快取仍有舊嵌入碼。');
+    if (rawScriptSrc && rawScriptSrc.indexOf('?') < 0) {
+      suggestions.push('若重新整理後仍載入舊版，通常是外部 HTML、Layout、CMS 區塊或 IIS/Proxy 快取仍保留沒有 ?v= 的舊嵌入碼。');
     }
 
     return {
@@ -52,10 +38,9 @@
       scriptSrc: currentScript.src || rawScriptSrc,
       rawScriptSrc: rawScriptSrc,
       scriptVersion: scriptVersion || null,
-      dataAssetVersion: dataAssetVersion || null,
       effectiveAssetVersion: assetVersion || null,
       hasVersionQuery: hasVersionQuery,
-      hasAssetVersion: hasAssetVersion,
+      versionSource: scriptVersion ? 'script-src-v' : 'loader-internal-fallback',
       pageUrl: window.location.href,
       issues: issues,
       suggestions: suggestions,
@@ -72,7 +57,7 @@
     if (diagnostics.issues.length > 0 && window.console && typeof window.console.warn === 'function') {
       console.warn('AI Assistant Widget 版本診斷：偵測到嵌入碼或快取設定可能不是最新版。', diagnostics);
     } else if (window.console && typeof window.console.info === 'function') {
-      console.info('AI Assistant Widget 版本診斷：loader 與資源版本設定正常。', diagnostics);
+      console.info('AI Assistant Widget 版本診斷：單一 src ?v= 版本管理正常。', diagnostics);
     }
 
     return diagnostics;
@@ -96,6 +81,12 @@
     return fallback;
   }
 
+  function readDatasetInteger(key, fallback) {
+    if (!Object.prototype.hasOwnProperty.call(currentScript.dataset, key)) return fallback;
+    var text = String(currentScript.dataset[key] == null ? '' : currentScript.dataset[key]).trim();
+    return text ? text : fallback;
+  }
+
   function hasDatasetBoolean(key) {
     return parseDatasetBoolean(key, undefined) !== undefined;
   }
@@ -115,10 +106,53 @@
   }
 
   function whenBodyReady() {
-    if (document.body) return Promise.resolve();
+    // 部分宿主網站會在 DOMContentLoaded 階段以 document.body.innerHTML 重建整個頁面。
+    // 若 Loader 只因 body 已存在就立即掛載，剛建立的 Widget Host 可能被宿主初始化流程刪除。
+    // 因此在文件仍為 loading 時，必須等 DOMContentLoaded 全部 listener 執行完成後的下一個 task 再初始化。
     return new Promise(function (resolve) {
-      document.addEventListener('DOMContentLoaded', resolve, { once: true });
+      function resolveWhenBodyIsStable() {
+        window.setTimeout(function waitForBody() {
+          if (document.body) {
+            resolve();
+            return;
+          }
+          window.setTimeout(waitForBody, 0);
+        }, 0);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', resolveWhenBodyIsStable, { once: true });
+        return;
+      }
+
+      resolveWhenBodyIsStable();
     });
+  }
+
+  function observeShadowHostConnection(mount) {
+    if (!mount || mount.mode !== 'shadow' || !mount.host || typeof MutationObserver !== 'function') return;
+    var reconnectPending = false;
+    var observer = new MutationObserver(function () {
+      if (mount.host.isConnected || reconnectPending) return;
+      reconnectPending = true;
+      window.setTimeout(function () {
+        reconnectPending = false;
+        if (!mount.host.isConnected && document.body) {
+          document.body.appendChild(mount.host);
+          loaderDiagnostics.hostReconnectCount = Number(loaderDiagnostics.hostReconnectCount || 0) + 1;
+          loaderDiagnostics.lastHostReconnectAt = new Date().toISOString();
+          currentScript.setAttribute('data-ai-assistant-host-reconnect-count', String(loaderDiagnostics.hostReconnectCount));
+          if (window.console && typeof window.console.warn === 'function') {
+            console.warn('AI Assistant Widget：偵測到宿主頁面重建 body，已自動重新掛載 Widget Host。', {
+              reconnectCount: loaderDiagnostics.hostReconnectCount,
+              pageUrl: window.location.href
+            });
+          }
+        }
+      }, 0);
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    mount.hostObserver = observer;
   }
 
   function createStyleIsolatedMount() {
@@ -152,6 +186,7 @@
     mount.host = host;
     mount.root = host.attachShadow({ mode: 'open' });
     mount.styleRoot = mount.root;
+    observeShadowHostConnection(mount);
     return mount;
   }
 
@@ -193,10 +228,13 @@
       currentScript.setAttribute('data-ai-assistant-style-isolation', widgetMount.mode);
       return widgetMount.styleRoot;
     })
-    .then(function (styleRoot) { return ensureCss('gs-bootstrap-css', withAssetVersion(baseUrl + 'assets/vendor/bootstrap/bootstrap.min.css'), styleRoot); })
-    .then(function () { return ensureCss('gs-fontawesome-css', withAssetVersion(baseUrl + 'assets/vendor/fontawesome/css/all.min.css'), widgetMount && widgetMount.styleRoot); })
     .then(function () { return ensureCss('gs-widget-css', withAssetVersion(baseUrl + 'widget.css'), widgetMount && widgetMount.styleRoot); })
-    .then(function () { return loadScript(withAssetVersion(baseUrl + 'widget.bundle.js')); })
+    .then(function () {
+      if (widgetMount && widgetMount.mode === 'shadow' && widgetMount.host && !widgetMount.host.isConnected && document.body) {
+        document.body.appendChild(widgetMount.host);
+      }
+      return loadScript(withAssetVersion(baseUrl + 'widget.bundle.js'));
+    })
     .then(function () {
       if (window.AIAssistantWidget) {
         // 這一段是 Widget 對外公開的嵌入參數清單。
@@ -214,14 +252,14 @@
           assistantCode: currentScript.dataset.assistantCode || '',
           languageCode: currentScript.dataset.languageCode || 'zh-TW',
           hasCustomLanguageCode: hasDatasetText('languageCode'),
-          title: currentScript.dataset.title || '小智',
+          title: currentScript.dataset.title || 'AI 助理',
           subtitle: currentScript.dataset.subtitle || '歡迎提問網站相關問題',
           hasCustomTitle: hasDatasetText('title'),
           hasCustomSubtitle: hasDatasetValue('subtitle'),
           // 首次使用 / 重新開始畫面文案：嵌入頁有明確設定 data-* 時，以嵌入頁為準；否則使用系統預設值。
-          welcomeKicker: currentScript.dataset.welcomeKicker || '我是您的助理 小智 ~',
-          welcomeTitle: currentScript.dataset.welcomeTitle || '您可直接輸入問題',
-          welcomeMessage: currentScript.dataset.welcomeMessage || '- 可直接點上方 `快速提問區` 問題，開始對話。\n- 歡迎提問網站相關問題，謝謝~',
+          welcomeKicker: currentScript.dataset.welcomeKicker || '網站 AI 助理',
+          welcomeTitle: currentScript.dataset.welcomeTitle || '您好，有什麼可以幫您？',
+          welcomeMessage: currentScript.dataset.welcomeMessage || '您可以直接輸入問題，或從快速提問開始。',
           emptyKicker: currentScript.dataset.emptyKicker || '您可直接提問',
           emptyTitle: currentScript.dataset.emptyTitle || '先提問您想了解的服務',
           emptyMessage: currentScript.dataset.emptyMessage || '系統會先整理回答，再視命中情況進行回答',
@@ -245,7 +283,15 @@
           hasCustomPlaceholder: hasDatasetText('placeholder'),
           primaryColor: currentScript.dataset.primaryColor || '#2563eb',
           hasCustomPrimaryColor: hasDatasetText('primaryColor'),
-          launcherIcon: currentScript.dataset.launcherIcon || 'fa-regular fa-comments',
+          // 使用者問題泡泡背景色；未設定時交由後台，後台也未設定則使用 Widget 預設 #1f2937。
+          userMessageBackgroundColor: currentScript.dataset.userMessageBackgroundColor || '#1f2937',
+          hasCustomUserMessageBackgroundColor: hasDatasetText('userMessageBackgroundColor'),
+          // AI 答案區塊最大寬度百分比；未設定時交由後台，後台未設定則使用 Widget 預設 90。
+          answerBlockMaxWidthPercent: readDatasetInteger('answerBlockMaxWidthPercent', 90),
+          hasCustomAnswerBlockMaxWidthPercent: hasDatasetText('answerBlockMaxWidthPercent'),
+          guidedFaqNavigationMode: currentScript.dataset.guidedFaqNavigationMode || 'STEP_LOCKED',
+          hasCustomGuidedFaqNavigationMode: hasDatasetText('guidedFaqNavigationMode'),
+          launcherIcon: currentScript.dataset.launcherIcon || 'assistant-platform',
           hasCustomLauncherIcon: hasDatasetText('launcherIcon'),
           launcherBehavior: currentScript.dataset.launcherBehavior || 'hide-when-open',
           hasCustomLauncherBehavior: hasDatasetText('launcherBehavior'),
@@ -320,11 +366,23 @@
           hasCustomVisibleAnswerTypes: hasDatasetText('visibleAnswerTypes'),
           // FAQ / 引導式 FAQ 同時命中多筆時，候選清單最多顯示幾筆；預設 5，Widget 端會限制在 1～10。
           answerCandidateLimit: currentScript.dataset.answerCandidateLimit || 5,
-          hasCustomAnswerCandidateLimit: hasDatasetText('answerCandidateLimit')
+          hasCustomAnswerCandidateLimit: hasDatasetText('answerCandidateLimit'),
+          // v28.6.19.19.346：前端瀏覽器暫存設定，只影響 localStorage 跨頁還原；未設定 data-* 時可由後台站台設定接手。
+          conversationPersistenceEnabled: parseDatasetBoolean('conversationPersistenceEnabled', true),
+          hasCustomConversationPersistenceEnabled: hasDatasetBoolean('conversationPersistenceEnabled'),
+          conversationPersistenceHours: readDatasetInteger('conversationPersistenceHours', 24),
+          hasCustomConversationPersistenceHours: hasDatasetText('conversationPersistenceHours'),
+          conversationPersistenceMaxMessages: readDatasetInteger('conversationPersistenceMaxMessages', 40),
+          hasCustomConversationPersistenceMaxMessages: hasDatasetText('conversationPersistenceMaxMessages'),
+          // v28.6.19.19.371：多對話預設停用；明確啟用後才顯示對話清單與新增／切換／刪除功能。
+          multiConversationEnabled: parseDatasetBoolean('multiConversationEnabled', false),
+          hasCustomMultiConversationEnabled: hasDatasetBoolean('multiConversationEnabled'),
+          conversationHistoryMaxItems: readDatasetInteger('conversationHistoryMaxItems', 5),
+          hasCustomConversationHistoryMaxItems: hasDatasetText('conversationHistoryMaxItems')
         });
       }
     })
     .catch(function (error) {
-      console.error('AI Assistant Widget 載入失敗：請確認 widget.css、widget.bundle.js、Bootstrap / Font Awesome vendor 資產都已正確部署。', { error: error, diagnostics: loaderDiagnostics });
+      console.error('AI Assistant Widget 載入失敗：請確認 widget.css 與 widget.bundle.js 都已正確部署。', { error: error, diagnostics: loaderDiagnostics });
     });
 })();
