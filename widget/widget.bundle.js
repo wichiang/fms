@@ -1,4 +1,5 @@
 (function (global) {
+  // AI助理 Widget Runtime current version: 0.11.9
   /*
    * Widget 預設設定：
    * - 集中管理前端可覆寫的 API、文案、外觀與互動行為。
@@ -9,18 +10,18 @@
     siteCode: '',
     assistantCode: '',
     languageCode: 'zh-TW',
-    title: '小智',
+    title: 'AI 助理',
     subtitle: '歡迎提問網站相關問題',
     // 首次使用 / 重新開始時的歡迎區塊文案。
     // 嵌入者可用 data-welcome-kicker / data-welcome-title / data-welcome-message 覆寫。
-    welcomeKicker: '我是您的助理 小智 ~',
-    welcomeTitle: '您可直接輸入問題',
-    welcomeMessage: '- 可直接點上方 `快速提問區` 問題，開始對話。\n- 歡迎提問網站相關問題，謝謝~',
+    welcomeKicker: '網站 AI 助理',
+    welcomeTitle: '您好，有什麼可以幫您？',
+    welcomeMessage: '您可以直接輸入問題，或從快速提問開始。',
     // 對話內容區的空狀態文案。
     // 嵌入者可用 data-empty-kicker / data-empty-title / data-empty-message / data-empty-items 覆寫。
     emptyKicker: '您可直接提問',
-    emptyTitle: '先提問您想了解的服務',
-    emptyMessage: '系統會先整理回答，再視命中情況進行回答',
+    emptyTitle: '請輸入您想了解的問題',
+    emptyMessage: '我會依網站提供的資訊與目前可用的回答能力協助整理。',
     emptyItems: ['問題越具體，回答通常越穩定。', '也可直接點上方快速提問，開始對話。'],
     // 首次載入顯示歡迎；使用者按「重新開始」後改顯示空訊息。
     // 嵌入者可用 data-show-welcome / data-show-empty-messages 控制是否顯示。
@@ -30,7 +31,13 @@
     showInputResetButton: true,
     placeholder: '請輸入您的問題…',
     primaryColor: '#2563eb',
-    launcherIcon: 'fa-regular fa-comments',
+    // 使用者問題泡泡背景色可由 data-user-message-background-color 或後台站台設定覆寫。
+    userMessageBackgroundColor: '#1f2937',
+    // AI 答案區塊最大寬度百分比；可由 data-answer-block-max-width-percent 或後台站台設定覆寫。
+    answerBlockMaxWidthPercent: 90,
+    // 引導式 FAQ 導覽模式：STEP_LOCKED 維持逐步鎖定；HISTORY_RESELECT 允許回選歷程中的舊選項。
+    guidedFaqNavigationMode: 'STEP_LOCKED',
+    launcherIcon: 'assistant-platform',
     launcherBehavior: 'hide-when-open',
     launcherPosition: 'bottom-right',
     launcherStyle: 'bubble',
@@ -44,6 +51,14 @@
     sessionEndpoint: '/api/widget/session/create',
     sendEndpoint: '/api/widget/chat/send',
     feedbackEndpoint: '/api/widget/feedback',
+    experienceFeedbackEndpoint: '/api/widget/experience-feedback',
+    supportEscalationEndpoint: '/api/widget/support-escalations',
+    supportEscalationSummaryEndpoint: '/api/widget/support-escalations/summary',
+    supportEscalationEnabled: false,
+    supportEscalationLabel: '轉交客服',
+    supportContinuationMode: 'CASE_NOTIFICATION',
+    lineOfficialAccountName: '',
+    lineOfficialAccountBasicId: '',
     configEndpointTemplate: '/api/widget/config/{siteCode}',
     // v28.6.19.19.151：正式 Widget 使用 POST 查詢設定，避免 iPad Safari iframe 內 GET 缺少 Origin / Referer。
     configQueryEndpoint: '/api/widget/config/query',
@@ -55,6 +70,9 @@
     themeMode: 'auto',
     brandShort: '',
     brandName: '',
+    showAssistantAvatar: true,
+    assistantAvatarUrl: '',
+    assistantAvatarPresetCode: 'assistant-platform',
     panelStyle: 'soft',
     compactHeader: true,
     suggestionsMode: 'auto',
@@ -81,13 +99,20 @@
     useThousandsSeparator: true,
     visibleAnswerTypes: null,
     // FAQ / 引導式 FAQ 多候選時，最多列出幾筆讓使用者選。
-    answerCandidateLimit: 5
+    answerCandidateLimit: 5,
+    // v28.6.19.19.304：前端瀏覽器暫存設定可由後台 SITE_BRANDING 或 data-* 控制。
+    // 只影響 localStorage 的跨頁還原，不等同後端 DB 對話紀錄保存期限。
+    conversationPersistenceEnabled: true,
+    conversationPersistenceHours: 24,
+    conversationPersistenceMaxMessages: 40,
+    // v28.6.19.19.367：預設維持單一對話；只有明確啟用才顯示多對話工作區。
+    multiConversationEnabled: false,
+    conversationHistoryMaxItems: 5,
+    sessionCloseEndpoint: '/api/widget/session/close'
   };
 
   // 跨頁對話保留設定：同一瀏覽器、同一站台與同一助理在換頁後可還原最近對話。
-  // 目前採固定安全預設，不先公開成 data-* 參數，避免產生未完整治理的假設定。
-  const CONVERSATION_PERSISTENCE_TTL_MS = 24 * 60 * 60 * 1000;
-  const CONVERSATION_PERSISTENCE_MAX_MESSAGES = 40;
+  // v28.6.19.19.304：TTL 與訊息數可由後台 SITE_BRANDING 或 data-conversation-persistence-* 控制；JSON 大小仍保留內部安全上限。
   const CONVERSATION_PERSISTENCE_MAX_JSON_CHARS = 120000;
 
   function safeStorageGetItem(key) {
@@ -111,6 +136,85 @@
   function safeStorageRemoveItem(key) {
     try {
       if (global.localStorage) global.localStorage.removeItem(key);
+    } catch (_) {}
+  }
+
+  // v28.6.19.19.367：多對話工作區使用 IndexedDB 非同步保存，避免多個完整對話阻塞主執行緒。
+  // 瀏覽器不支援或拒絕 IndexedDB 時，會退回 localStorage；功能仍可使用，但容量較小。
+  const MULTI_CONVERSATION_DB_NAME = 'ai-assistant-widget-conversations-v1';
+  const MULTI_CONVERSATION_DB_STORE = 'workspaces';
+
+  function openMultiConversationDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!global.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+      const request = global.indexedDB.open(MULTI_CONVERSATION_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(MULTI_CONVERSATION_DB_STORE)) {
+          database.createObjectStore(MULTI_CONVERSATION_DB_STORE, { keyPath: 'key' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+      request.onblocked = () => reject(new Error('IndexedDB blocked'));
+    });
+  }
+
+  async function readMultiConversationWorkspace(key) {
+    try {
+      const database = await openMultiConversationDatabase();
+      return await new Promise((resolve, reject) => {
+        const tx = database.transaction(MULTI_CONVERSATION_DB_STORE, 'readonly');
+        const request = tx.objectStore(MULTI_CONVERSATION_DB_STORE).get(key);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error('IndexedDB read failed'));
+        tx.oncomplete = () => database.close();
+        tx.onabort = () => database.close();
+      });
+    } catch (_) {
+      const raw = safeStorageGetItem(key + ':workspace');
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch (_) { return null; }
+    }
+  }
+
+  async function writeMultiConversationWorkspace(workspace) {
+    if (!workspace || !workspace.key) return false;
+    try {
+      const database = await openMultiConversationDatabase();
+      await new Promise((resolve, reject) => {
+        const tx = database.transaction(MULTI_CONVERSATION_DB_STORE, 'readwrite');
+        tx.objectStore(MULTI_CONVERSATION_DB_STORE).put(workspace);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+      });
+      database.close();
+      safeStorageRemoveItem(workspace.key + ':workspace');
+      return true;
+    } catch (_) {
+      try {
+        const json = JSON.stringify(workspace);
+        if (json.length > CONVERSATION_PERSISTENCE_MAX_JSON_CHARS * 5) return false;
+        return safeStorageSetItem(workspace.key + ':workspace', json);
+      } catch (_) {
+        return false;
+      }
+    }
+  }
+
+  async function deleteMultiConversationWorkspace(key) {
+    safeStorageRemoveItem(key + ':workspace');
+    try {
+      const database = await openMultiConversationDatabase();
+      await new Promise((resolve, reject) => {
+        const tx = database.transaction(MULTI_CONVERSATION_DB_STORE, 'readwrite');
+        tx.objectStore(MULTI_CONVERSATION_DB_STORE).delete(key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB delete failed'));
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB delete aborted'));
+      });
+      database.close();
     } catch (_) {}
   }
 
@@ -156,11 +260,19 @@
     }));
   }
 
+  function normalizeGuidedFaqRunId(value) {
+    const text = String(value || '').trim().toLowerCase();
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(text) ? text : '';
+  }
+
   function sanitizeGuidedOptionsForPersistence(options) {
     if (!Array.isArray(options)) return [];
     return options.slice(0, 20).map((item) => ({
       optionText: trimPersistenceText(item && item.optionText, 300),
-      displayOrder: Number(item && item.displayOrder || 0)
+      displayOrder: Number(item && item.displayOrder || 0),
+      flowCode: trimPersistenceText(item && item.flowCode, 100),
+      nodeKey: trimPersistenceText(item && item.nodeKey, 100),
+      runId: normalizeGuidedFaqRunId(item && item.runId)
     })).filter((item) => item.optionText);
   }
 
@@ -183,6 +295,39 @@
     const number = parseInt(value, 10);
     if (!Number.isFinite(number) || number < 1) return fallback;
     return Math.min(number, 10);
+  }
+
+  function normalizeAnswerBlockMaxWidthPercent(value, fallback) {
+    const number = parseInt(value, 10);
+    return Number.isFinite(number) && number >= 70 && number <= 100 ? number : fallback;
+  }
+
+  function normalizeGuidedFaqNavigationMode(value, fallback) {
+    const normalized = String(value || '').trim().toUpperCase().replace(/-/g, '_');
+    if (normalized === 'HISTORY_RESELECT') return 'HISTORY_RESELECT';
+    if (normalized === 'STEP_LOCKED') return 'STEP_LOCKED';
+    return String(fallback || '').trim().toUpperCase() === 'HISTORY_RESELECT' ? 'HISTORY_RESELECT' : 'STEP_LOCKED';
+  }
+
+  function normalizeIntegerRange(value, fallback, min, max) {
+    const number = parseInt(value, 10);
+    if (!Number.isFinite(number) || number < min) return fallback;
+    return Math.min(number, max);
+  }
+
+  function normalizeConversationPersistenceHours(value, fallback) {
+    // 前端 localStorage 不建議無限制保存；正式建議 24 小時，最高 720 小時（30 天）。
+    return normalizeIntegerRange(value, fallback, 1, 720);
+  }
+
+  function normalizeConversationPersistenceMaxMessages(value, fallback) {
+    // 避免瀏覽器儲存膨脹與跨頁還原過重，每個對話最高保存最近 100 則。
+    return normalizeIntegerRange(value, fallback, 1, 100);
+  }
+
+  function normalizeConversationHistoryMaxItems(value, fallback) {
+    // 多對話模式最多 20 個，避免共用瀏覽器累積過多前端對話內容。
+    return normalizeIntegerRange(value, fallback, 1, 20);
   }
 
   function replaceSiteCodeTemplate(url, siteCode) {
@@ -232,7 +377,7 @@
 
     // v28.6.19.18.125：data-empty-items 若使用 Markdown 區塊，保留換行與語法，不再拆成一般文字項目。
     // v28.6.19.18.128：若開頭或結尾使用 &#10; 做排版，也要保留，不可先 trim。
-    const hasMarkdownBlock = /(^|\n)\s*(#{1,4}\s+|[-•●]\s+|\d+[.)]\s+|[（(]\d+[)）]\s+|>\s+|(?:-{3,}|_{3,}|\*{3,})\s*$)/m.test(raw);
+    const hasMarkdownBlock = /(^|\n)\s*(#{1,4}\s+|[-+*•●]\s+|\d+[.)]\s+|[（(]\d+[)）]\s+|>\s+|(?:-{3,}|_{3,}|\*{3,})\s*$)/m.test(raw);
     const hasEdgeNewline = /^\n|\n$/.test(raw);
     if (hasMarkdownBlock || hasEdgeNewline) return raw;
 
@@ -320,14 +465,24 @@
 
   /*
    * Widget 快速提問顯示模式正規化：
-   * - auto / expanded：預設展開，送出問題後收合。
-   * - collapsed：首次載入與重新開始時先收合。
+   * - auto：尚未開始對話時預設展開；開始第一則對話或還原既有對話時預設收合。
+   * - expanded：不論對話狀態皆預設展開。
+   * - collapsed：不論對話狀態皆預設收合。
    * - hidden：完全隱藏快速提問區。
    */
   function normalizeSuggestionsMode(value, fallback) {
     const raw = String(value || '').trim().toLowerCase();
     if (raw === 'auto' || raw === 'expanded' || raw === 'collapsed' || raw === 'hidden') return raw;
     return fallback;
+  }
+
+  // v28.6.19.20.29.1.0.9：所有快速提問的預設展開判斷集中於單一函式，
+  // 避免初始化、資料載入、第一則對話與既有對話還原各自寫一套規則而互相覆寫。
+  function resolveSuggestionsExpanded(mode, hasConversationStarted) {
+    const normalizedMode = normalizeSuggestionsMode(mode, 'auto');
+    if (normalizedMode === 'expanded') return true;
+    if (normalizedMode === 'collapsed' || normalizedMode === 'hidden') return false;
+    return !hasConversationStarted;
   }
 
   function isMobileViewport() {
@@ -438,10 +593,21 @@
 
     if (!response.ok) {
       const detail = data && typeof data === 'object' ? (data.detail || data.title || JSON.stringify(data)) : (text || response.statusText);
-      throw new Error(detail || 'API 呼叫失敗');
+      const error = new Error(detail || 'API 呼叫失敗');
+      error.status = response.status;
+      error.problem = data && typeof data === 'object' ? data : null;
+      throw error;
     }
 
     return data;
+  }
+
+
+  function isRecoverableWidgetSessionError(error) {
+    const status = Number(error && error.status || 0);
+    const message = String(error && error.message || '');
+    if (status === 404 && /工作階段|Session/i.test(message)) return true;
+    return status === 400 && /工作階段.*(非開啟|已關閉|不存在|找不到)|Session.*(closed|not found)/i.test(message);
   }
 
 
@@ -509,31 +675,66 @@
   }
 
   function buildBrandShort(config) {
-    if (config.brandShort) return String(config.brandShort).trim().slice(0, 5).toUpperCase();
-    const source = config.brandName || config.title || 'AI';
-    const latin = String(source).match(/[A-Za-z]+/g);
-    if (latin && latin.length) {
-      return latin.map((part) => part[0]).join('').slice(0, 3).toUpperCase();
-    }
-    return String(source).trim().slice(0, 2).toUpperCase() || 'AI';
+    // 品牌徽章文字只接受明確的 brandShort。
+    // 不再由 brandName、站台名稱或標題自動推導，避免未設定時出現來源不明的單一字母。
+    return String(config.brandShort || '').trim().slice(0, 5);
   }
 
 
   function shouldShowBrandPill(config) {
-    const explicitShort = String(config.brandShort || '').trim();
-    const explicitName = String(config.brandName || '').trim();
-    const title = String(config.title || '').trim();
-    if (!explicitShort && !explicitName) return false;
-    const shortVal = (explicitShort ? explicitShort.slice(0, 5) : buildBrandShort(config)).toUpperCase();
-    const titleUpper = title.toUpperCase();
-    if (explicitName && explicitName !== title) return true;
-    if (explicitShort && explicitShort !== title && explicitShort.toUpperCase() !== titleUpper) return true;
-    if (shortVal && titleUpper && shortVal !== titleUpper && !titleUpper.startsWith(shortVal)) return true;
-    return false;
+    // 只有明確設定品牌短名時才顯示徽章。brandName 只保留為完整品牌資訊，不再自動產生短名。
+    return String(config.brandShort || '').trim().length > 0;
+  }
+
+  // v28.6.19.22.0.0.78：AI 助理頭像正式收斂為 6 個平台內建樣式；AI助理平台圖示為產品預設。
+  // Widget 與後台預覽共用相同 preset code 與 SVG 幾何內容，避免預覽與 Runtime 不一致。
+  const ASSISTANT_AVATAR_PRESET_SVG_INNER = {
+    'assistant-platform': '<path d="M22.1 39.9 18.7 49.1 27.8 45.3z" fill="currentColor" stroke="none"></path><rect x="6.6" y="21.2" width="8.6" height="15.2" rx="4.3" fill="currentColor" stroke="none"></rect><rect x="48.8" y="21.2" width="8.6" height="15.2" rx="4.3" fill="currentColor" stroke="none"></rect><circle cx="32" cy="28.4" r="17.9" fill="#fff" stroke="none"></circle><path d="M21.5 42.8c-5.2-3.6-8.5-9.6-8.5-16.4 0-11 8.5-20 19-20s19 9 19 20c0 8.3-4.9 15.5-12.1 18.8" fill="none" stroke="currentColor" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M26.2 22.1c0.6 2.35 1.95 3.7 4.3 4.3 0.34 0.09 0.34 0.51 0 0.6-2.35 0.6-3.7 1.95-4.3 4.3-0.09 0.34-0.51 0.34-0.6 0-0.6-2.35-1.95-3.7-4.3-4.3-0.34-0.09-0.34-0.51 0-0.6 2.35-0.6 3.7-1.95 4.3-4.3 0.09-0.34 0.51-0.34 0.6 0z" fill="currentColor" stroke="none"></path><path d="M37.8 22.1c0.6 2.35 1.95 3.7 4.3 4.3 0.34 0.09 0.34 0.51 0 0.6-2.35 0.6-3.7 1.95-4.3 4.3-0.09 0.34-0.51 0.34-0.6 0-0.6-2.35-1.95-3.7-4.3-4.3-0.34-0.09-0.34-0.51 0-0.6 2.35-0.6 3.7-1.95 4.3-4.3 0.09-0.34 0.51-0.34 0.6 0z" fill="currentColor" stroke="none"></path><rect x="28.1" y="45.1" width="10.8" height="5.6" rx="2.8" fill="currentColor" stroke="none"></rect><path d="M40.7 44.2c-1.1 1-2.4 1.8-3.8 2.5" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"></path>',
+    'robot-smile': '<path d="M5.5 5.75h13a3.75 3.75 0 0 1 3.75 3.75V17a3.75 3.75 0 0 1-3.75 3.75h-13A3.75 3.75 0 0 1 1.75 17V9.5A3.75 3.75 0 0 1 5.5 5.75Z"></path><path d="M12 1.75v4"></path><circle cx="7.75" cy="12.25" r="1.1"></circle><circle cx="16.25" cy="12.25" r="1.1"></circle><path d="M7.75 16.25c1.15 1.05 2.55 1.6 4.25 1.6s3.1-.55 4.25-1.6"></path>',
+    'robot-chat': '<path d="M5 5.5h11.5A3.5 3.5 0 0 1 20 9v5a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 3v-3H5A3.5 3.5 0 0 1 1.5 14V9A3.5 3.5 0 0 1 5 5.5Z"></path><path d="M10.75 2v3"></path><circle cx="8" cy="11.5" r="1"></circle><circle cx="13.5" cy="11.5" r="1"></circle><path d="M7.8 14.6c.8.7 1.85 1.1 3.2 1.1s2.4-.4 3.2-1.1"></path>',
+    'orbit-bot': '<path d="M6.25 6.25h11.5A3.25 3.25 0 0 1 21 9.5v5A3.25 3.25 0 0 1 17.75 17.75H6.25A3.25 3.25 0 0 1 3 14.5v-5A3.25 3.25 0 0 1 6.25 6.25Z"></path><path d="M12 2.5v3.75"></path><path d="M3 10H1.75v4H3M21 10h1.25v4H21"></path><circle cx="8.5" cy="11.75" r="1"></circle><circle cx="15.5" cy="11.75" r="1"></circle><path d="M8.5 14.75c.9.75 2.05 1.15 3.5 1.15s2.6-.4 3.5-1.15"></path>',
+    'spark-bot': '<path d="M5.5 6h10.5A3.5 3.5 0 0 1 19.5 9.5v6A3.5 3.5 0 0 1 16 19H5.5A3.5 3.5 0 0 1 2 15.5v-6A3.5 3.5 0 0 1 5.5 6Z"></path><path d="M10.75 2.25v3"></path><circle cx="8.1" cy="12" r="1"></circle><circle cx="13.9" cy="12" r="1"></circle><path d="M8.4 15.2c.8.65 1.65.95 2.6.95 1.05 0 1.95-.3 2.75-.95"></path><path d="m19.2 4.2 .7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"></path>',
+    'knowledge-bot': '<path d="M3.25 5.75h6.4A2.35 2.35 0 0 1 12 8.1v10.15a3.4 3.4 0 0 0-2.8-1.45H3.25Z"></path><path d="M20.75 5.75h-6.4A2.35 2.35 0 0 0 12 8.1v10.15a3.4 3.4 0 0 1 2.8-1.45h5.95Z"></path><path d="M12 8.1v10.15"></path><path d="m17.8 2.2.55 1.2 1.2.55-1.2.55-.55 1.2-.55-1.2-1.2-.55 1.2-.55z" fill="currentColor" stroke="none"></path>',
+  };
+
+  const ASSISTANT_AVATAR_PRESET_VIEWBOX = {
+    'assistant-platform': '0 -3.5 64 64'
+  };
+
+  function resolveAssistantAvatarPresetCode(value) {
+    const code = String(value || '').trim().toLowerCase();
+    return ASSISTANT_AVATAR_PRESET_SVG_INNER[code] ? code : 'assistant-platform';
+  }
+
+  function buildAssistantAvatar(config) {
+    if (config?.showAssistantAvatar === false) return null;
+    const badge = createEl('div', 'ai-assistant-widget-assistant-badge');
+    const avatarUrl = String(config?.assistantAvatarUrl || '').trim();
+    const renderDefault = () => {
+      badge.classList.remove('has-custom-avatar');
+      const presetCode = resolveAssistantAvatarPresetCode(config?.assistantAvatarPresetCode);
+      const inner = ASSISTANT_AVATAR_PRESET_SVG_INNER[presetCode] || ASSISTANT_AVATAR_PRESET_SVG_INNER['assistant-platform'];
+      const viewBox = ASSISTANT_AVATAR_PRESET_VIEWBOX[presetCode] || '0 0 24 24';
+      badge.innerHTML = `<svg class="ai-assistant-widget-assistant-avatar-default${presetCode === 'assistant-platform' ? ' is-assistant-platform' : ''}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${inner}</svg>`;
+      badge.dataset.presetCode = presetCode;
+    };
+    if (!avatarUrl) { renderDefault(); return badge; }
+    const image = document.createElement('img');
+    image.className = 'ai-assistant-widget-assistant-avatar-image';
+    image.alt = '';
+    image.decoding = 'async';
+    image.loading = 'lazy';
+    image.addEventListener('error', renderDefault, { once: true });
+    image.src = avatarUrl;
+    badge.classList.add('has-custom-avatar');
+    badge.dataset.presetCode = resolveAssistantAvatarPresetCode(config?.assistantAvatarPresetCode);
+    badge.appendChild(image);
+    return badge;
   }
 
   function applyBrandTheme(root, config) {
     const primary = parseColorToRgb(config.primaryColor) || { r: 37, g: 99, b: 235 };
+    const userMessageBackground = parseColorToRgb(config.userMessageBackgroundColor) || { r: 31, g: 41, b: 55 };
     const theme = detectThemeMode(config.themeMode);
     const surfaceBase = theme === 'dark' ? { r: 15, g: 23, b: 42 } : { r: 255, g: 255, b: 255 };
     const panelBase = theme === 'dark' ? { r: 17, g: 24, b: 39 } : { r: 248, g: 250, b: 252 };
@@ -550,11 +751,15 @@
     root.style.setProperty('--ai-primary-soft', rgbToString(mixRgb(primary, { r: 255, g: 255, b: 255 }, theme === 'dark' ? 0.08 : 0.84)));
     root.style.setProperty('--ai-primary-softer', rgbToString(mixRgb(primary, panelBase, theme === 'dark' ? 0.72 : 0.92)));
     root.style.setProperty('--ai-primary-contrast', getBrightness(primary) < 150 ? '#ffffff' : '#0f172a');
+    root.style.setProperty('--ai-user-message-background', rgbToString(userMessageBackground));
+    root.style.setProperty('--ai-user-message-contrast', getBrightness(userMessageBackground) < 150 ? '#ffffff' : '#0f172a');
+    root.style.setProperty('--ai-answer-block-max-width', normalizeAnswerBlockMaxWidthPercent(config.answerBlockMaxWidthPercent, DEFAULTS.answerBlockMaxWidthPercent) + '%');
     root.style.setProperty('--ai-surface', rgbToString(surfaceBase));
     root.style.setProperty('--ai-surface-soft', rgbToString(panelBase));
     root.style.setProperty('--ai-surface-elevated', rgbToString(soft));
     root.style.setProperty('--ai-border', rgbToString(border, theme === 'dark' ? 0.72 : 0.34));
     root.style.setProperty('--ai-border-strong', rgbToString(mixRgb(primary, surfaceBase, theme === 'dark' ? 0.55 : 0.68), theme === 'dark' ? 0.88 : 0.48));
+    root.style.setProperty('--ai-focus-ring', `0 0 0 3px ${rgbToString(primary, theme === 'dark' ? 0.28 : 0.18)}`);
     root.style.setProperty('--ai-text-strong', textStrong);
     root.style.setProperty('--ai-text-muted', textMuted);
     root.style.setProperty('--ai-shadow', theme === 'dark' ? '0 22px 55px rgba(2, 6, 23, .45)' : '0 22px 55px rgba(15, 23, 42, .18)');
@@ -600,7 +805,7 @@
       if (markdownHeadingLinePattern.test(trimmed)) return [trimmed];
       // v28.6.19.18.147：階層清單需要保留行首縮排，不能先 trim 掉。
       // 兩個空白代表下一層，最多支援 3 層；長清單項目也不可被拆段。
-      const markdownListItemPattern = /^\s*(?:[-•●]\s+|\d+[.)]\s+|[（(]\d+[)）]\s+)/;
+      const markdownListItemPattern = /^\s*(?:[-+*•●]\s+|\d+[.)]\s+|[（(]\d+[)）]\s+)/;
       if (markdownListItemPattern.test(raw)) return [raw];
       if (trimmed.length <= 88 || !/[。！？]/.test(trimmed)) return [trimmed];
       const parts = trimmed.match(/[^。！？]+[。！？]?/g) || [trimmed];
@@ -823,11 +1028,13 @@
     const markdownHeadingPattern = /^#{1,6}\s+(.+)$/;
     const numberedHeadingPattern = /^[一二三四五六七八九十0-9]+[.、]\s*/;
     const questionHeadingPattern = /^.{2,80}[？?][：:]?$/;
-    const bulletPattern = /^\s*([-•●])\s+/;
+    // v28.6.19.21.0.0.8：Gemini 常使用標準 Markdown `*` 作為 unordered list marker；
+    // 同步支援 Markdown 標準的 `-` / `+` / `*`，且仍要求 marker 後必須有空白，避免把 *斜體* 誤判成清單。
+    const bulletPattern = /^\s*([-+*•●])\s+/;
     // v28.6.19.18.105：支援 Markdown 編號清單，安全轉成 <ol><li>。
     const orderedPattern = /^\s*(\d+[.)]|[（(]\d+[)）])\s+/;
     // v28.6.19.18.147：用行首縮排判斷階層清單。2 個空白為第 2 層，4 個空白為第 3 層，超過仍限制在第 3 層。
-    const nestedBulletPattern = /^(\s*)([-•●])\s+(.+)$/;
+    const nestedBulletPattern = /^(\s*)([-+*•●])\s+(.+)$/;
     const nestedOrderedPattern = /^(\s*)(\d+[.)]|[（(]\d+[)）])\s+(.+)$/;
     // v28.6.19.18.106：支援 Markdown 引用語法，安全轉成 <blockquote>。
     const quotePattern = /^>\s?(.+)$/;
@@ -961,7 +1168,9 @@
       const markdownHeading = line.match(markdownHeadingPattern);
       if (markdownHeading) {
         if (hasPendingSectionContent()) commitSection();
-        currentSection.appendChild(createEl('div', 'ai-assistant-widget-answer-heading', markdownHeading[1].trim()));
+        const heading = createEl('div', 'ai-assistant-widget-answer-heading');
+        appendAnswerTextWithSafeLinks(heading, markdownHeading[1].trim());
+        currentSection.appendChild(heading);
         if (container.childNodes.length > 0) currentSection.classList.remove('ai-assistant-widget-answer-emphasis');
         return;
       }
@@ -1479,12 +1688,12 @@
     const mode = String(responseMode || '').trim().toUpperCase();
     if (mode === 'GENERAL_KNOWLEDGE') return '一般知識回答';
     if (mode === 'STRICT_KNOWLEDGE') return '嚴格知識回答';
-    if (mode === 'OPENAI_ONLY') return '模型回答';
+    if (mode === 'MODEL_ONLY') return '模型回答';
     if (mode === 'EXTERNAL_WORKFLOW') return '外部流程';
     if (mode === 'FAQ_GUIDED_THEN_EXTERNAL_WORKFLOW') return 'FAQ優先→外部流程';
-    if (mode === 'FAQ_GUIDED_THEN_OPENAI') return 'FAQ優先→模型回答';
+    if (mode === 'FAQ_GUIDED_THEN_MODEL') return 'FAQ優先→模型回答';
     if (mode === 'FAQ_GUIDED_RAG_THEN_EXTERNAL_WORKFLOW') return 'FAQ→知識→外部流程';
-    if (mode === 'FAQ_GUIDED_RAG_THEN_OPENAI') return 'FAQ→知識→模型';
+    if (mode === 'FAQ_GUIDED_RAG_THEN_MODEL') return 'FAQ→知識→模型';
     if (mode === 'AUTO') return '自動判斷';
     return responseMode || '';
   }
@@ -1633,54 +1842,25 @@
     return skeleton;
   }
 
-  // Widget 內建的圖示資產以產品封裝版為主，部分 Font Awesome 圖示在不同版本中可能不存在；
-  // 因此先做相容映射與支援名單檢查，避免互動切換或客製 launcher icon 時出現空白、方框或 RWD 位移。
-  function normalizeWidgetIconClass(value) {
-    const raw = typeof value === 'string' ? value.trim() : '';
-    if (!raw) return raw;
-    const compatibilityMap = {
-      'fa-solid fa-eye-slash': 'fa-solid fa-xmark',
-      'fa-solid fa-gauge': 'fa-solid fa-gauge-high',
-      'fa-solid fa-book': 'fa-solid fa-book-open',
-      'fa-solid fa-pen-to-square': 'fa-solid fa-file-lines',
-      'fa-solid fa-compass': 'fa-solid fa-circle-info'
-    };
-    return compatibilityMap[raw] || raw;
-  }
-
-  function isSupportedWidgetIconClass(value) {
-    const normalizedValue = normalizeWidgetIconClass(value);
-    const supportedSet = new Set([
-      'fa-regular fa-comments',
-      'fa-solid fa-comments',
-      'fa-solid fa-robot',
-      'fa-solid fa-wand-magic-sparkles',
-      'fa-solid fa-circle-info',
-      'fa-solid fa-paper-plane',
-      'fa-solid fa-circle-question',
-      'fa-solid fa-compress',
-      'fa-solid fa-expand',
-      'fa-solid fa-rotate-right',
-      'fa-solid fa-xmark'
-    ]);
-    return supportedSet.has(normalizedValue);
-  }
-
-  function setIconOrText(el, value, fallbackLabel) {
-    const normalizedValue = normalizeWidgetIconClass(value);
-    if (normalizedValue && /fa-[\w-]+/.test(normalizedValue) && isSupportedWidgetIconClass(normalizedValue)) {
-      el.innerHTML = '<i class="' + normalizedValue + '"></i>' + (fallbackLabel ? '<span class="visually-hidden">' + fallbackLabel + '</span>' : '');
-      return;
-    }
-    el.textContent = typeof normalizedValue === 'string' ? normalizedValue : (fallbackLabel || '');
-  }
-
-  // v28.6.19.18.140：小型控制鈕改用內嵌 SVG，避免外部 icon font 缺字時顯示成方塊。
+  // 小型控制鈕統一使用產品內建 SVG，避免依賴外部圖示套件。
   const INLINE_ICON_PATHS = {
     chevronDown: 'M6 9l6 6 6-6',
     chevronUp: 'M18 15l-6-6-6 6',
     arrowDown: 'M12 4v12m0 0 5-5m-5 5-5-5M5 20h14',
-    rotateCcw: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'
+    download: 'M12 3v12m0 0 4-4m-4 4-4-4M5 19h14v2H5z',
+    rotateCcw: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+    list: 'M5 6h14M5 12h14M5 18h14',
+    plus: 'M12 5v14M5 12h14',
+    trash: 'M4 7h16M9 7V4h6v3M8 11v6M12 11v6M16 11v6M6 7l1 14h10l1-14',
+    edit: 'M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4',
+    close: 'M6 6l12 12M18 6L6 18',
+    more: 'M5 12h.01M12 12h.01M19 12h.01',
+    messageCircle: 'M21 12a8.5 8.5 0 0 1-9 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.4-4A8.7 8.7 0 1 1 21 12',
+    clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+    thumbsUp: 'M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z',
+    thumbsDown: 'M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22h0a3.13 3.13 0 0 1-3-3.88Z',
+    expand: 'M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5',
+    compress: 'M9 9H4V4M15 9h5V4M20 15h-5v5M4 15h5v5'
   };
 
   function setSvgButtonIcon(el, pathData, label) {
@@ -1693,15 +1873,70 @@
     el.setAttribute('aria-label', safeLabel);
   }
 
+  function setSvgMenuItemIcon(el, pathData, label) {
+    if (!el) return;
+    const safeLabel = String(label || '');
+    el.textContent = '';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'ai-assistant-widget-btn-icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pathData);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    const labelEl = document.createElement('span');
+    labelEl.className = 'ai-assistant-widget-header-menu-label';
+    labelEl.textContent = safeLabel;
+    el.appendChild(svg);
+    el.appendChild(labelEl);
+    el.title = safeLabel;
+    el.setAttribute('aria-label', safeLabel);
+  }
+
   function syncSuggestionsToggleIcon(el, expanded) {
     const label = expanded ? '收合' : '展開';
     setSvgButtonIcon(el, expanded ? INLINE_ICON_PATHS.chevronUp : INLINE_ICON_PATHS.chevronDown, label);
     if (el) el.setAttribute('aria-expanded', expanded ? 'true' : 'false');
   }
 
+  // v28.6.19.19.381：語意代碼維持不變；圖形改採使用者提供之 Font Awesome Free 6.7.2 SVG 路徑。
+  // 圖示授權：CC BY 4.0；程式碼整合部分依 Font Awesome Free 授權聲明。系統不載入 Font Awesome CSS。
+  const WIDGET_PRODUCT_ICON_DEFINITIONS = {"assistant-platform":{"viewBox":"0 -3.5 64 64","inner":"<path d=\"M22.1 39.9 18.7 49.1 27.8 45.3z\" fill=\"currentColor\" stroke=\"none\"></path><rect x=\"6.6\" y=\"21.2\" width=\"8.6\" height=\"15.2\" rx=\"4.3\" fill=\"currentColor\" stroke=\"none\"></rect><rect x=\"48.8\" y=\"21.2\" width=\"8.6\" height=\"15.2\" rx=\"4.3\" fill=\"currentColor\" stroke=\"none\"></rect><circle cx=\"32\" cy=\"28.4\" r=\"17.9\" fill=\"currentColor\" opacity=\".12\" stroke=\"none\"></circle><path d=\"M21.5 42.8c-5.2-3.6-8.5-9.6-8.5-16.4 0-11 8.5-20 19-20s19 9 19 20c0 8.3-4.9 15.5-12.1 18.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M26.2 22.1c0.6 2.35 1.95 3.7 4.3 4.3 0.34 0.09 0.34 0.51 0 0.6-2.35 0.6-3.7 1.95-4.3 4.3-0.09 0.34-0.51 0.34-0.6 0-0.6-2.35-1.95-3.7-4.3-4.3-0.34-0.09-0.34-0.51 0-0.6 2.35-0.6 3.7-1.95 4.3-4.3 0.09-0.34 0.51-0.34 0.6 0z\" fill=\"currentColor\" stroke=\"none\"></path><path d=\"M37.8 22.1c0.6 2.35 1.95 3.7 4.3 4.3 0.34 0.09 0.34 0.51 0 0.6-2.35 0.6-3.7 1.95-4.3 4.3-0.09 0.34-0.51 0.34-0.6 0-0.6-2.35-1.95-3.7-4.3-4.3-0.34-0.09-0.34-0.51 0-0.6 2.35-0.6 3.7-1.95 4.3-4.3 0.09-0.34 0.51-0.34 0.6 0z\" fill=\"currentColor\" stroke=\"none\"></path><rect x=\"28.1\" y=\"45.1\" width=\"10.8\" height=\"5.6\" rx=\"2.8\" fill=\"currentColor\" stroke=\"none\"></rect><path d=\"M40.7 44.2c-1.1 1-2.4 1.8-3.8 2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>"},"comments-outline":{"viewBox":"0 0 640 512","path":"M88.2 309.1c9.8-18.3 6.8-40.8-7.5-55.8C59.4 230.9 48 204 48 176c0-63.5 63.8-128 160-128s160 64.5 160 128s-63.8 128-160 128c-13.1 0-25.8-1.3-37.8-3.6c-10.4-2-21.2-.6-30.7 4.2c-4.1 2.1-8.3 4.1-12.6 6c-16 7.2-32.9 13.5-49.9 18c2.8-4.6 5.4-9.1 7.9-13.6c1.1-1.9 2.2-3.9 3.2-5.9zM208 352c114.9 0 208-78.8 208-176S322.9 0 208 0S0 78.8 0 176c0 41.8 17.2 80.1 45.9 110.3c-.9 1.7-1.9 3.5-2.8 5.1c-10.3 18.4-22.3 36.5-36.6 52.1c-6.6 7-8.3 17.2-4.6 25.9C5.8 378.3 14.4 384 24 384c43 0 86.5-13.3 122.7-29.7c4.8-2.2 9.6-4.5 14.2-6.8c15.1 3 30.9 4.5 47.1 4.5zM432 480c16.2 0 31.9-1.6 47.1-4.5c4.6 2.3 9.4 4.6 14.2 6.8C529.5 498.7 573 512 616 512c9.6 0 18.2-5.7 22-14.5c3.8-8.8 2-19-4.6-25.9c-14.2-15.6-26.2-33.7-36.6-52.1c-.9-1.7-1.9-3.4-2.8-5.1C622.8 384.1 640 345.8 640 304c0-94.4-87.9-171.5-198.2-175.8c4.1 15.2 6.2 31.2 6.2 47.8l0 .6c87.2 6.7 144 67.5 144 127.4c0 28-11.4 54.9-32.7 77.2c-14.3 15-17.3 37.6-7.5 55.8c1.1 2 2.2 4 3.2 5.9c2.5 4.5 5.2 9 7.9 13.6c-17-4.5-33.9-10.7-49.9-18c-4.3-1.9-8.5-3.9-12.6-6c-9.5-4.8-20.3-6.2-30.7-4.2c-12.1 2.4-24.8 3.6-37.8 3.6c-61.7 0-110-26.5-136.8-62.3c-16 5.4-32.8 9.4-50 11.8C279 439.8 350 480 432 480z"},"comments-solid":{"viewBox":"0 0 640 512","path":"M208 352c114.9 0 208-78.8 208-176S322.9 0 208 0S0 78.8 0 176c0 38.6 14.7 74.3 39.6 103.4c-3.5 9.4-8.7 17.7-14.2 24.7c-4.8 6.2-9.7 11-13.3 14.3c-1.8 1.6-3.3 2.9-4.3 3.7c-.5 .4-.9 .7-1.1 .8l-.2 .2s0 0 0 0s0 0 0 0C1 327.2-1.4 334.4 .8 340.9S9.1 352 16 352c21.8 0 43.8-5.6 62.1-12.5c9.2-3.5 17.8-7.4 25.2-11.4C134.1 343.3 169.8 352 208 352zM448 176c0 112.3-99.1 196.9-216.5 207C255.8 457.4 336.4 512 432 512c38.2 0 73.9-8.7 104.7-23.9c7.5 4 16 7.9 25.2 11.4c18.3 6.9 40.3 12.5 62.1 12.5c6.9 0 13.1-4.5 15.2-11.1c2.1-6.6-.2-13.8-5.8-17.9c0 0 0 0 0 0s0 0 0 0l-.2-.2c-.2-.2-.6-.4-1.1-.8c-1-.8-2.5-2-4.3-3.7c-3.6-3.3-8.5-8.1-13.3-14.3c-5.5-7-10.7-15.4-14.2-24.7c24.9-29 39.6-64.7 39.6-103.4c0-92.8-84.9-168.9-192.6-175.5c.4 5.1 .6 10.3 .6 15.5z"},"robot":{"viewBox":"0 0 640 512","path":"M320 0c17.7 0 32 14.3 32 32l0 64 120 0c39.8 0 72 32.2 72 72l0 272c0 39.8-32.2 72-72 72l-304 0c-39.8 0-72-32.2-72-72l0-272c0-39.8 32.2-72 72-72l120 0 0-64c0-17.7 14.3-32 32-32zM208 384c-8.8 0-16 7.2-16 16s7.2 16 16 16l32 0c8.8 0 16-7.2 16-16s-7.2-16-16-16l-32 0zm96 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l32 0c8.8 0 16-7.2 16-16s-7.2-16-16-16l-32 0zm96 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l32 0c8.8 0 16-7.2 16-16s-7.2-16-16-16l-32 0zM264 256a40 40 0 1 0 -80 0 40 40 0 1 0 80 0zm152 40a40 40 0 1 0 0-80 40 40 0 1 0 0 80zM48 224l16 0 0 192-16 0c-26.5 0-48-21.5-48-48l0-96c0-26.5 21.5-48 48-48zm544 0c26.5 0 48 21.5 48 48l0 96c0 26.5-21.5 48-48 48l-16 0 0-192 16 0z"},"magic":{"viewBox":"0 0 576 512","path":"M234.7 42.7L197 56.8c-3 1.1-5 4-5 7.2s2 6.1 5 7.2l37.7 14.1L248.8 123c1.1 3 4 5 7.2 5s6.1-2 7.2-5l14.1-37.7L315 71.2c3-1.1 5-4 5-7.2s-2-6.1-5-7.2L277.3 42.7 263.2 5c-1.1-3-4-5-7.2-5s-6.1 2-7.2 5L234.7 42.7zM46.1 395.4c-18.7 18.7-18.7 49.1 0 67.9l34.6 34.6c18.7 18.7 49.1 18.7 67.9 0L529.9 116.5c18.7-18.7 18.7-49.1 0-67.9L495.3 14.1c-18.7-18.7-49.1-18.7-67.9 0L46.1 395.4zM484.6 82.6l-105 105-23.3-23.3 105-105 23.3 23.3zM7.5 117.2C3 118.9 0 123.2 0 128s3 9.1 7.5 10.8L64 160l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L128 160l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L128 96 106.8 39.5C105.1 35 100.8 32 96 32s-9.1 3-10.8 7.5L64 96 7.5 117.2zm352 256c-4.5 1.7-7.5 6-7.5 10.8s3 9.1 7.5 10.8L416 416l21.2 56.5c1.7 4.5 6 7.5 10.8 7.5s9.1-3 10.8-7.5L480 416l56.5-21.2c4.5-1.7 7.5-6 7.5-10.8s-3-9.1-7.5-10.8L480 352l-21.2-56.5c-1.7-4.5-6-7.5-10.8-7.5s-9.1 3-10.8 7.5L416 352l-56.5 21.2z"},"info":{"viewBox":"0 0 512 512","path":"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336l24 0 0-64-24 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l48 0c13.3 0 24 10.7 24 24l0 88 8 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"},"send":{"viewBox":"0 0 512 512","path":"M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480l0-83.6c0-4 1.5-7.8 4.2-10.8L331.8 202.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8 17.7 316.6C7.1 311.3 .3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4z"},"help":{"viewBox":"0 0 512 512","path":"M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM169.8 165.3c7.9-22.3 29.1-37.3 52.8-37.3l58.3 0c34.9 0 63.1 28.3 63.1 63.1c0 22.6-12.1 43.5-31.7 54.8L280 264.4c-.2 13-10.9 23.6-24 23.6c-13.3 0-24-10.7-24-24l0-13.5c0-8.6 4.6-16.5 12.1-20.8l44.3-25.4c4.7-2.7 7.6-7.7 7.6-13.1c0-8.4-6.8-15.1-15.1-15.1l-58.3 0c-3.4 0-6.4 2.1-7.5 5.3l-.4 1.2c-4.4 12.5-18.2 19-30.6 14.6s-19-18.2-14.6-30.6l.4-1.2zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"}};
+  const SUPPORTED_LAUNCHER_ICON_CODES = new Set(['assistant-platform','comments-outline','comments-solid','robot','magic','info','send','help']);
 
-  function hasFontAwesomeIconClass(value) {
-    return !!(value && /fa-[\w-]+/.test(normalizeWidgetIconClass(value)) && isSupportedWidgetIconClass(value));
+  function normalizeLauncherIconCode(value) {
+    const code = String(value || '').trim().toLowerCase();
+    return SUPPORTED_LAUNCHER_ICON_CODES.has(code) ? code : '';
+  }
+
+  function createProductIconSvg(code, className = 'ai-assistant-widget-product-icon') {
+    const normalized = normalizeLauncherIconCode(code) || (code === 'send' ? 'send' : 'assistant-platform');
+    const definition = WIDGET_PRODUCT_ICON_DEFINITIONS[normalized] || WIDGET_PRODUCT_ICON_DEFINITIONS['assistant-platform'];
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', className);
+    svg.setAttribute('data-icon-code', normalized);
+    svg.setAttribute('viewBox', definition.viewBox);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    if (definition.inner) {
+      svg.innerHTML = definition.inner;
+      return svg;
+    }
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('class', 'product-icon-fa-path');
+    path.setAttribute('d', definition.path);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function hasSupportedLauncherIcon(value) {
+    return !!normalizeLauncherIconCode(value);
   }
 
   function getLauncherLabel(config) {
@@ -1713,14 +1948,14 @@
     if (!el) return;
     const style = (config && config.launcherStyle) || DEFAULTS.launcherStyle;
     const label = getLauncherLabel(config);
-    const normalizedLauncherIcon = normalizeWidgetIconClass(config && config.launcherIcon);
-    const hasIcon = hasFontAwesomeIconClass(normalizedLauncherIcon);
+    const launcherIconCode = normalizeLauncherIconCode(config && config.launcherIcon) || 'assistant-platform';
+    const hasIcon = hasSupportedLauncherIcon(launcherIconCode);
     el.innerHTML = '';
 
     if (style === 'bubble') {
       if (hasIcon) {
-        el.appendChild(createEl('i', normalizedLauncherIcon));
-        el.appendChild(createEl('span', 'visually-hidden', label));
+        el.appendChild(createProductIconSvg(launcherIconCode, 'ai-assistant-widget-product-icon ai-assistant-widget-launcher-product-icon'));
+        el.appendChild(createEl('span', 'ai-assistant-widget-visually-hidden', label));
       } else {
         el.appendChild(createEl('span', 'ai-assistant-widget-launcher-bubble-text', label.slice(0, 2)));
       }
@@ -1729,7 +1964,7 @@
 
     if (hasIcon) {
       const iconWrap = createEl('span', 'ai-assistant-widget-launcher-icon-wrap');
-      iconWrap.appendChild(createEl('i', normalizedLauncherIcon));
+      iconWrap.appendChild(createProductIconSvg(launcherIconCode, 'ai-assistant-widget-product-icon ai-assistant-widget-launcher-product-icon'));
       el.appendChild(iconWrap);
     }
 
@@ -1755,6 +1990,9 @@
       // 注意：loader 可能會傳入 showAdvancedInfo: undefined 這類「未明確指定」的欄位。
       // undefined 不應被判定為嵌入頁覆寫，否則後台 Runtime 開關會被前端預設值擋掉。
       this.config = { ...DEFAULTS, ...config };
+      // 轉交客服屬於後端管理功能，公開頁面不可自行啟用。
+      // 即使呼叫端傳入 true，仍先採 fail-closed；只有遠端「站台 + AI 助理」設定明確回傳 true 才顯示入口。
+      this.config.supportEscalationEnabled = false;
       const hasTextOverride = (key) => Object.prototype.hasOwnProperty.call(config || {}, key) && String((config || {})[key] ?? '').trim().length > 0;
       const hasListOverride = (key) => Object.prototype.hasOwnProperty.call(config || {}, key) && (Array.isArray((config || {})[key]) ? (config || {})[key].some((item) => String(item || '').trim()) : String((config || {})[key] ?? '').trim().length > 0);
       const hasFlag = (flagName) => Object.prototype.hasOwnProperty.call(config || {}, flagName);
@@ -1781,6 +2019,9 @@
       this.config.enableOverlay = parseOptionalBoolean(this.config.enableOverlay, DEFAULTS.enableOverlay);
       this.config.placeholder = normalizeTextOption(this.config.placeholder, DEFAULTS.placeholder);
       this.config.hasCustomPrimaryColor = hasFlag('hasCustomPrimaryColor') ? !!(config || {}).hasCustomPrimaryColor : hasTextOverride('primaryColor');
+      this.config.hasCustomUserMessageBackgroundColor = hasFlag('hasCustomUserMessageBackgroundColor') ? !!(config || {}).hasCustomUserMessageBackgroundColor : hasTextOverride('userMessageBackgroundColor');
+      this.config.hasCustomAnswerBlockMaxWidthPercent = hasFlag('hasCustomAnswerBlockMaxWidthPercent') ? !!(config || {}).hasCustomAnswerBlockMaxWidthPercent : hasTextOverride('answerBlockMaxWidthPercent');
+      this.config.hasCustomGuidedFaqNavigationMode = hasFlag('hasCustomGuidedFaqNavigationMode') ? !!(config || {}).hasCustomGuidedFaqNavigationMode : hasTextOverride('guidedFaqNavigationMode');
       this.config.hasCustomLauncherPosition = hasFlag('hasCustomLauncherPosition') ? !!(config || {}).hasCustomLauncherPosition : hasTextOverride('launcherPosition');
       this.config.hasCustomLauncherIcon = hasFlag('hasCustomLauncherIcon') ? !!(config || {}).hasCustomLauncherIcon : hasTextOverride('launcherIcon');
       this.config.hasCustomLauncherStyle = hasFlag('hasCustomLauncherStyle') ? !!(config || {}).hasCustomLauncherStyle : hasTextOverride('launcherStyle');
@@ -1798,6 +2039,11 @@
       this.config.hasCustomShowEmptyMessages = hasFlag('hasCustomShowEmptyMessages') ? !!(config || {}).hasCustomShowEmptyMessages : (Object.prototype.hasOwnProperty.call(config || {}, 'showEmptyMessages') && typeof (config || {}).showEmptyMessages === 'boolean');
       this.config.hasCustomShowInputResetButton = hasFlag('hasCustomShowInputResetButton') ? !!(config || {}).hasCustomShowInputResetButton : (Object.prototype.hasOwnProperty.call(config || {}, 'showInputResetButton') && typeof (config || {}).showInputResetButton === 'boolean');
       this.config.hasCustomAnswerCandidateLimit = hasFlag('hasCustomAnswerCandidateLimit') ? !!(config || {}).hasCustomAnswerCandidateLimit : hasTextOverride('answerCandidateLimit');
+      this.config.hasCustomConversationPersistenceEnabled = hasFlag('hasCustomConversationPersistenceEnabled') ? !!(config || {}).hasCustomConversationPersistenceEnabled : (Object.prototype.hasOwnProperty.call(config || {}, 'conversationPersistenceEnabled') && typeof (config || {}).conversationPersistenceEnabled === 'boolean');
+      this.config.hasCustomConversationPersistenceHours = hasFlag('hasCustomConversationPersistenceHours') ? !!(config || {}).hasCustomConversationPersistenceHours : hasTextOverride('conversationPersistenceHours');
+      this.config.hasCustomConversationPersistenceMaxMessages = hasFlag('hasCustomConversationPersistenceMaxMessages') ? !!(config || {}).hasCustomConversationPersistenceMaxMessages : hasTextOverride('conversationPersistenceMaxMessages');
+      this.config.hasCustomMultiConversationEnabled = hasFlag('hasCustomMultiConversationEnabled') ? !!(config || {}).hasCustomMultiConversationEnabled : (Object.prototype.hasOwnProperty.call(config || {}, 'multiConversationEnabled') && typeof (config || {}).multiConversationEnabled === 'boolean');
+      this.config.hasCustomConversationHistoryMaxItems = hasFlag('hasCustomConversationHistoryMaxItems') ? !!(config || {}).hasCustomConversationHistoryMaxItems : hasTextOverride('conversationHistoryMaxItems');
       this.config.hasCustomMetadataJson = hasFlag('hasCustomMetadataJson') ? !!(config || {}).hasCustomMetadataJson : hasTextOverride('metadataJson');
       this.config.hasCustomBrandShort = hasFlag('hasCustomBrandShort') ? !!(config || {}).hasCustomBrandShort : hasTextOverride('brandShort');
       this.config.hasCustomBrandName = hasFlag('hasCustomBrandName') ? !!(config || {}).hasCustomBrandName : hasTextOverride('brandName');
@@ -1810,6 +2056,9 @@
       this.config.hasCustomPanelOffsetX = hasFlag('hasCustomPanelOffsetX') ? !!(config || {}).hasCustomPanelOffsetX : hasTextOverride('panelOffsetX');
       this.config.hasCustomPanelOffsetY = hasFlag('hasCustomPanelOffsetY') ? !!(config || {}).hasCustomPanelOffsetY : hasTextOverride('panelOffsetY');
       this.config.primaryColor = normalizeWidgetColor(this.config.primaryColor, DEFAULTS.primaryColor);
+      this.config.userMessageBackgroundColor = normalizeWidgetColor(this.config.userMessageBackgroundColor, DEFAULTS.userMessageBackgroundColor);
+      this.config.answerBlockMaxWidthPercent = normalizeAnswerBlockMaxWidthPercent(this.config.answerBlockMaxWidthPercent, DEFAULTS.answerBlockMaxWidthPercent);
+      this.config.guidedFaqNavigationMode = normalizeGuidedFaqNavigationMode(this.config.guidedFaqNavigationMode, DEFAULTS.guidedFaqNavigationMode);
       const hasBooleanOverride = (key) => Object.prototype.hasOwnProperty.call(config || {}, key) && typeof (config || {})[key] === 'boolean';
       const resolveBooleanCustomFlag = (flagName, optionName) => hasFlag(flagName) ? !!(config || {})[flagName] : hasBooleanOverride(optionName);
       this.config.hasCustomShowAdvancedInfo = resolveBooleanCustomFlag('hasCustomShowAdvancedInfo', 'showAdvancedInfo');
@@ -1844,6 +2093,11 @@
       // 回答型別白名單：由嵌入者決定要顯示哪些內容型別；未設定時維持全部顯示。
       this.config.visibleAnswerTypes = parseVisibleAnswerTypes(this.config.visibleAnswerTypes, DEFAULTS.visibleAnswerTypes);
       this.config.answerCandidateLimit = normalizeAnswerCandidateLimit(this.config.answerCandidateLimit, DEFAULTS.answerCandidateLimit);
+      this.config.conversationPersistenceEnabled = parseOptionalBoolean(this.config.conversationPersistenceEnabled, DEFAULTS.conversationPersistenceEnabled) !== false;
+      this.config.conversationPersistenceHours = normalizeConversationPersistenceHours(this.config.conversationPersistenceHours, DEFAULTS.conversationPersistenceHours);
+      this.config.conversationPersistenceMaxMessages = normalizeConversationPersistenceMaxMessages(this.config.conversationPersistenceMaxMessages, DEFAULTS.conversationPersistenceMaxMessages);
+      this.config.multiConversationEnabled = parseOptionalBoolean(this.config.multiConversationEnabled, DEFAULTS.multiConversationEnabled) === true;
+      this.config.conversationHistoryMaxItems = normalizeConversationHistoryMaxItems(this.config.conversationHistoryMaxItems, DEFAULTS.conversationHistoryMaxItems);
       // 對話識別與回饋綁定狀態。
       this.sessionId = null;
       this.lastAssistantMessageId = null;
@@ -1853,7 +2107,17 @@
       this.messagesEl = null;
       this.statusEl = null;
       this.sendBtnEl = null;
+      this.headerResetBtnEl = null;
       this.inputResetBtnEl = null;
+      // v28.6.19.22.0.0.149：提問歷史導覽。
+      // 鍵盤 ↑/↓ 與輸入框左側上下箭頭共用同一個歷史游標；-1 代表尚未進入歷史瀏覽。
+      this.questionHistoryCursor = -1;
+      this.questionHistoryPrevBtnEl = null;
+      this.questionHistoryNextBtnEl = null;
+      // v28.6.19.19.301：引導式 FAQ 進行中時，在輸入區上方提供常駐離開入口，避免使用者必須往上滑回最後一個選擇區塊。
+      this.guidedFaqStatusBarEl = null;
+      this.guidedFaqStatusTextEl = null;
+      this.guidedFaqStatusExitBtnEl = null;
       this.isBusy = false;
       this.textareaEl = null;
       this.suggestionsWrapEl = null;
@@ -1872,12 +2136,15 @@
       this.resetConfirmEl = null;
       this.resetConfirmResolve = null;
       this.resetConfirmLastFocusedEl = null;
+      this.resetConfirmTitleEl = null;
+      this.resetConfirmDescEl = null;
+      this.resetConfirmOkBtnEl = null;
       // 首屏 / 快速提問狀態：控制第一眼體驗與 suggestions 展開方式。
       this.hasConversationStarted = false;
       // v28.6.19.18.126：區分首次載入與使用者按「重新開始」。
-      // 首次載入顯示快速提問 + 歡迎；重新開始後顯示快速提問 + 空訊息。
+      // 首次載入只顯示 Welcome 文案；重新開始 / 使用者主動新增新對話才顯示 Empty 文案。
       this.firstScreenVariant = 'initial';
-      this.suggestionsExpanded = true;
+      this.suggestionsExpanded = resolveSuggestionsExpanded(this.config.suggestionsMode, false);
       this.maxVisibleSuggestions = 5;
       // v28.6.19.19.151：快速提問載入狀態，用於教學頁預覽與維運診斷。
       // 避免 API 失敗時靜默不顯示，造成誤判為 Widget 沒接到 API。
@@ -1896,12 +2163,33 @@
       this.previouslyFocusedEl = null;
       this.boundDocumentKeydown = null;
       this.fullscreenBtnEl = null;
+      this.headerMoreBtnEl = null;
+      this.headerMoreMenuEl = null;
+      this.headerMoreWrapEl = null;
+      this.experienceFeedbackEl = null;
+      this.experienceFeedbackLastFocusedEl = null;
+      this.experienceFeedbackSelectedLevel = null;
+      this.experienceFeedbackTextEl = null;
+      this.experienceFeedbackCountEl = null;
+      this.experienceFeedbackSubmitBtnEl = null;
+      this.experienceFeedbackRatingButtons = [];
+      this.supportEscalationEl = null;
+      this.supportEscalationLastFocusedEl = null;
+      this.supportQuestionEl = null;
+      this.supportSummaryBtnEl = null;
+      this.supportContactNameEl = null;
+      this.supportContactEmailEl = null;
+      this.supportContactPhoneEl = null;
+      this.supportContactMethodEl = null;
+      this.supportPrivacyConsentEl = null;
+      this.supportSubmitBtnEl = null;
+      this.supportInlineStatusEl = null;
+      this.boundHeaderMoreOutsideClick = null;
       this.modalDialogEl = null;
       this.boundFullscreenChange = null;
       this.fullscreenEventRoots = [];
       this.boundViewportChange = null;
       // 面板拖曳調整尺寸用的 DOM 參考；僅影響前端顯示尺寸，不會改動 Runtime / API 設定。
-      this.resizeHandleEl = null;
       this.boundPanelResizeMove = null;
       this.boundPanelResizeEnd = null;
       this.emptyStateEl = null;
@@ -1916,14 +2204,39 @@
       // 目前等待使用者選擇的引導式 FAQ 選項。
       // 若使用者沒有點選這些選項而直接輸入其他內容，下一次後端仍回傳選項時才加強提醒。
       this.activeGuidedFaqOptions = [];
-      // v28.6.19.18.150：記錄本次送出是否來自引導式 FAQ 選項或離開引導按鈕。
+      // v28.6.19.19.380：記錄本次送出是否來自引導式 FAQ 選項或固定狀態列的離開引導按鈕。
       // 只有點選引導選項才送 SelectOption；一般輸入不帶 action，後端會再次提示需點選選項。
       this.pendingGuidedFaqAction = '';
+      // v28.6.19.19.301：記錄引導式 FAQ 目前已選擇的路徑，供回答卡片以輕量歷程呈現。
+      this.pendingGuidedFaqSelectedText = '';
+      // v28.6.19.19.301：點選最後一層選項後允許重新選擇不同答案。
+      // 記錄選項區塊當下的歷程基準，避免重新點選同一層其他答案時把舊答案選項串進歷程。
+      this.pendingGuidedFaqTrailBase = null;
+      this.pendingGuidedFaqFlowCode = '';
+      this.pendingGuidedFaqNodeKey = '';
+      this.pendingGuidedFaqRunId = '';
+      this.activeGuidedFaqFlowCode = '';
+      this.activeGuidedFaqNodeKey = '';
+      this.activeGuidedFaqRunId = '';
+      // v28.6.19.19.376：最終答案在目前頁面仍可回選，但跨瀏覽器重新載入時必須視為已完成。
+      this.activeGuidedFaqCompleted = false;
+      this.activeGuidedFaqTrail = [];
       this.pendingAnswerCandidate = null;
       // 跨頁對話保留：只保存必要的前端顯示狀態，讓使用者在同網站換頁後可繼續剛剛的對話。
       this.isRestoringConversation = false;
       this.persistedMessages = [];
+      this.conversationExportRecords = [];
       this.conversationPersistenceKey = '';
+      // v28.6.19.19.367：多對話狀態只在 multiConversationEnabled=true 時使用；主畫面的重新開始與清單內新增對話維持不同責任。
+      this.multiConversationWorkspaceKey = '';
+      this.multiConversationItems = [];
+      this.activeConversationId = '';
+      this.multiConversationSaveQueue = Promise.resolve();
+      this.conversationDrawerEl = null;
+      this.conversationListEl = null;
+      this.conversationDrawerBtnEl = null;
+      this.exportConversationBtnEl = null;
+      this.conversationDrawerLastFocusedEl = null;
     }
 
     getRuntimeSummary() {
@@ -1964,6 +2277,13 @@
         showResultCount: this.config.showResultCount !== false,
         useThousandsSeparator: this.config.useThousandsSeparator !== false,
         visibleAnswerTypes: getVisibleAnswerTypes(this.config),
+        conversationPersistenceEnabled: this.config.conversationPersistenceEnabled !== false,
+        conversationPersistenceHours: this.config.conversationPersistenceHours,
+        conversationPersistenceMaxMessages: this.config.conversationPersistenceMaxMessages,
+        multiConversationEnabled: this.config.multiConversationEnabled === true,
+        conversationHistoryMaxItems: this.config.conversationHistoryMaxItems,
+        activeConversationId: this.activeConversationId || '',
+        conversationCount: Array.isArray(this.multiConversationItems) ? this.multiConversationItems.length : 0,
         isMobileViewport: mobile,
         hideOnMobile,
         fullscreenOnMobile,
@@ -2003,6 +2323,13 @@
         this.rootEl.dataset.configShowResultCount = summary.showResultCount ? 'true' : 'false';
         this.rootEl.dataset.configUseThousandsSeparator = summary.useThousandsSeparator ? 'true' : 'false';
         this.rootEl.dataset.configVisibleAnswerTypes = summary.visibleAnswerTypes.length ? summary.visibleAnswerTypes.join(',') : 'all';
+        this.rootEl.dataset.configConversationPersistenceEnabled = summary.conversationPersistenceEnabled ? 'true' : 'false';
+        this.rootEl.dataset.configConversationPersistenceHours = String(summary.conversationPersistenceHours || '');
+        this.rootEl.dataset.configConversationPersistenceMaxMessages = String(summary.conversationPersistenceMaxMessages || '');
+        this.rootEl.dataset.configMultiConversationEnabled = summary.multiConversationEnabled ? 'true' : 'false';
+        this.rootEl.dataset.configConversationHistoryMaxItems = String(summary.conversationHistoryMaxItems || '');
+        this.rootEl.dataset.runtimeActiveConversationId = summary.activeConversationId;
+        this.rootEl.dataset.runtimeConversationCount = String(summary.conversationCount || 0);
         this.rootEl.dataset.runtimeMobileViewport = summary.isMobileViewport ? 'true' : 'false';
         this.rootEl.dataset.runtimeEffectivePanelMode = summary.effectivePanelMode;
         this.rootEl.dataset.runtimeFirstScreenState = summary.firstScreenState;
@@ -2037,7 +2364,7 @@
 
       await this.loadRemoteConfig();
       this.render();
-      this.restorePersistentConversation();
+      await this.restorePersistentConversation();
       await this.loadSuggestedQuestions();
       await this.ensureSession();
 
@@ -2068,7 +2395,14 @@
             this.config.title = data.title || data.assistantName || this.config.title;
           }
           if (!this.config.hasCustomSubtitle) {
-            this.config.subtitle = data.hideSubtitle === true ? '' : (data.subtitle || this.config.subtitle);
+            const remoteSubtitle = typeof data.widgetSubtitle === 'string'
+              ? data.widgetSubtitle
+              : typeof data.subtitle === 'string'
+                ? data.subtitle
+                : '';
+            this.config.subtitle = data.hideSubtitle === true
+              ? ''
+              : (remoteSubtitle.trim().length > 0 ? remoteSubtitle.trim() : this.config.subtitle);
           }
           if (!this.config.hasCustomLanguageCode) {
             this.config.languageCode = data.languageCode || data.defaultLanguage || this.config.languageCode;
@@ -2102,6 +2436,15 @@
           if (!this.config.hasCustomPrimaryColor) {
             this.config.primaryColor = normalizeWidgetColor(data.primaryColor || data.themeColor, this.config.primaryColor);
           }
+          if (!this.config.hasCustomUserMessageBackgroundColor) {
+            this.config.userMessageBackgroundColor = normalizeWidgetColor(data.userMessageBackgroundColor, this.config.userMessageBackgroundColor);
+          }
+          if (!this.config.hasCustomAnswerBlockMaxWidthPercent && data.answerBlockMaxWidthPercent) {
+            this.config.answerBlockMaxWidthPercent = normalizeAnswerBlockMaxWidthPercent(data.answerBlockMaxWidthPercent, this.config.answerBlockMaxWidthPercent);
+          }
+          if (!this.config.hasCustomGuidedFaqNavigationMode && data.guidedFaqNavigationMode) {
+            this.config.guidedFaqNavigationMode = normalizeGuidedFaqNavigationMode(data.guidedFaqNavigationMode, this.config.guidedFaqNavigationMode);
+          }
           this.config.assistantCode = data.assistantCode || this.config.assistantCode;
           if (!this.config.hasCustomLauncherPosition && data.launcherPosition) {
             this.config.launcherPosition = normalizeLauncherPosition(data.launcherPosition, this.config.launcherPosition);
@@ -2123,8 +2466,16 @@
           if (!this.config.hasCustomShowInputResetButton && typeof data.showInputResetButton === 'boolean') this.config.showInputResetButton = data.showInputResetButton;
           if (!this.config.hasCustomAnswerCandidateLimit && data.answerCandidateLimit) this.config.answerCandidateLimit = normalizeAnswerCandidateLimit(data.answerCandidateLimit, this.config.answerCandidateLimit);
           if (!this.config.hasCustomMetadataJson && typeof data.metadataJson === 'string' && data.metadataJson.trim()) this.config.metadataJson = data.metadataJson;
-          if (!this.config.hasCustomBrandShort && typeof data.brandShort === 'string') this.config.brandShort = data.brandShort;
-          if (!this.config.hasCustomBrandName && typeof data.brandName === 'string') this.config.brandName = data.brandName;
+          if (!this.config.hasCustomConversationPersistenceEnabled && typeof data.conversationPersistenceEnabled === 'boolean') this.config.conversationPersistenceEnabled = data.conversationPersistenceEnabled;
+          if (!this.config.hasCustomConversationPersistenceHours && data.conversationPersistenceHours) this.config.conversationPersistenceHours = normalizeConversationPersistenceHours(data.conversationPersistenceHours, this.config.conversationPersistenceHours);
+          if (!this.config.hasCustomConversationPersistenceMaxMessages && data.conversationPersistenceMaxMessages) this.config.conversationPersistenceMaxMessages = normalizeConversationPersistenceMaxMessages(data.conversationPersistenceMaxMessages, this.config.conversationPersistenceMaxMessages);
+          if (!this.config.hasCustomMultiConversationEnabled && typeof data.multiConversationEnabled === 'boolean') this.config.multiConversationEnabled = data.multiConversationEnabled;
+          if (!this.config.hasCustomConversationHistoryMaxItems && data.conversationHistoryMaxItems) this.config.conversationHistoryMaxItems = normalizeConversationHistoryMaxItems(data.conversationHistoryMaxItems, this.config.conversationHistoryMaxItems);
+          if (!this.config.hasCustomBrandShort && typeof data.brandShort === 'string') this.config.brandShort = data.brandShort.trim().slice(0, 5);
+          if (!this.config.hasCustomBrandName && typeof data.brandName === 'string') this.config.brandName = data.brandName.trim();
+          if (typeof data.showAssistantAvatar === 'boolean') this.config.showAssistantAvatar = data.showAssistantAvatar;
+          if (typeof data.assistantAvatarUrl === 'string') this.config.assistantAvatarUrl = data.assistantAvatarUrl.trim();
+          if (typeof data.assistantAvatarPresetCode === 'string') this.config.assistantAvatarPresetCode = resolveAssistantAvatarPresetCode(data.assistantAvatarPresetCode);
           if (!this.config.hasCustomCompactHeader && typeof data.compactHeader === 'boolean') this.config.compactHeader = data.compactHeader;
           if (!this.config.hasCustomSuggestionsMode && data.suggestionsMode) this.config.suggestionsMode = normalizeSuggestionsMode(data.suggestionsMode, this.config.suggestionsMode);
           if (!this.config.hasCustomStartView && data.startView) this.config.startView = normalizeStartView(data.startView, this.config.startView);
@@ -2133,7 +2484,7 @@
           if (!this.config.hasCustomLauncherOffsetY && data.launcherOffsetY) this.config.launcherOffsetY = normalizeLauncherOffset(data.launcherOffsetY, this.config.launcherOffsetY);
           if (!this.config.hasCustomPanelOffsetX && data.panelOffsetX) this.config.panelOffsetX = normalizeLauncherOffset(data.panelOffsetX, this.config.panelOffsetX);
           if (!this.config.hasCustomPanelOffsetY && data.panelOffsetY) this.config.panelOffsetY = normalizeLauncherOffset(data.panelOffsetY, this.config.panelOffsetY);
-          // 顯示治理邊界：若嵌入頁已明確指定 showAdvancedInfo / showReferencesPanel / showAnswerSourceFooter / showAnswerStatusSubtitle / showFeedbackPanel / showResultCount /
+          // 顯示管理邊界：若嵌入頁已明確指定 showAdvancedInfo / showReferencesPanel / showAnswerSourceFooter / showAnswerStatusSubtitle / showFeedbackPanel / showResultCount /
           // useThousandsSeparator / visibleAnswerTypes，則以嵌入頁為準；未指定時才採後端 runtime 回傳值。
           if (!this.config.hasCustomShowAdvancedInfo && typeof data.showAdvancedInfo === 'boolean') this.config.showAdvancedInfo = data.showAdvancedInfo;
           if (!this.config.hasCustomShowReferencesPanel && typeof data.showReferencesPanel === 'boolean') this.config.showReferencesPanel = data.showReferencesPanel;
@@ -2142,6 +2493,11 @@
           if (!this.config.hasCustomShowFeedbackPanel && typeof data.showFeedbackPanel === 'boolean') this.config.showFeedbackPanel = data.showFeedbackPanel;
           if (!this.config.hasCustomShowResultCount && typeof data.showResultCount === 'boolean') this.config.showResultCount = data.showResultCount;
           if (!this.config.hasCustomUseThousandsSeparator && typeof data.useThousandsSeparator === 'boolean') this.config.useThousandsSeparator = data.useThousandsSeparator;
+          if (typeof data.supportEscalationEnabled === 'boolean') this.config.supportEscalationEnabled = data.supportEscalationEnabled;
+          if (typeof data.supportEscalationLabel === 'string' && data.supportEscalationLabel.trim()) this.config.supportEscalationLabel = data.supportEscalationLabel.trim().slice(0, 40);
+          if (typeof data.supportContinuationMode === 'string') this.config.supportContinuationMode = data.supportContinuationMode.trim().toUpperCase() === 'LINE_CONTINUATION' ? 'LINE_CONTINUATION' : 'CASE_NOTIFICATION';
+          if (typeof data.lineOfficialAccountName === 'string') this.config.lineOfficialAccountName = data.lineOfficialAccountName.trim().slice(0, 100);
+          if (typeof data.lineOfficialAccountBasicId === 'string') this.config.lineOfficialAccountBasicId = data.lineOfficialAccountBasicId.trim().slice(0, 100);
           if (!this.config.hasCustomVisibleAnswerTypes) {
             this.config.visibleAnswerTypes = parseVisibleAnswerTypes(data.visibleAnswerTypes ?? data.answerVisibleTypes, this.config.visibleAnswerTypes);
           }
@@ -2174,6 +2530,7 @@
       root.classList.add('density-' + this.config.density);
       root.classList.add('launcher-position-' + this.config.launcherPosition);
       root.classList.add('launcher-style-' + this.config.launcherStyle);
+      root.classList.add(this.config.multiConversationEnabled ? 'multi-conversation-enabled' : 'single-conversation-mode');
 
       const backdrop = createEl('div', 'ai-assistant-widget-modal-backdrop modal-backdrop fade');
       backdrop.addEventListener('click', () => this.close());
@@ -2184,7 +2541,7 @@
       modalShell.setAttribute('role', 'dialog');
       modalShell.setAttribute('aria-modal', this.config.enableOverlay ? 'true' : 'false');
       modalShell.setAttribute('aria-labelledby', this.titleId);
-      modalShell.setAttribute('aria-describedby', this.subtitleId);
+      if (this.config.subtitle) modalShell.setAttribute('aria-describedby', this.subtitleId);
       modalShell.setAttribute('tabindex', '-1');
       const modalDialog = createEl('div', 'ai-assistant-widget-modal-dialog modal-dialog modal-dialog-scrollable modal-dialog-centered');
       const panel = createEl('div', 'ai-assistant-widget-panel ai-assistant-widget-modal-content modal-content');
@@ -2207,47 +2564,139 @@
       header.appendChild(titleWrap);
 
       const headerActions = createEl('div', 'ai-assistant-widget-header-actions');
-      const fullscreenBtn = createEl('button', 'ai-assistant-widget-icon-btn btn btn-sm', '');
+      if (this.config.multiConversationEnabled) {
+        const conversationDrawerBtn = createEl('button', 'ai-assistant-widget-icon-btn', '');
+        conversationDrawerBtn.type = 'button';
+        setSvgButtonIcon(conversationDrawerBtn, INLINE_ICON_PATHS.list, '對話清單');
+        conversationDrawerBtn.setAttribute('aria-expanded', 'false');
+        conversationDrawerBtn.addEventListener('click', () => {
+          this.closeHeaderMoreMenu(false);
+          this.openConversationDrawer();
+        });
+        this.conversationDrawerBtnEl = conversationDrawerBtn;
+        headerActions.appendChild(conversationDrawerBtn);
+      }
+
+      const moreWrap = createEl('div', 'ai-assistant-widget-header-more-wrap');
+      const moreBtn = createEl('button', 'ai-assistant-widget-icon-btn ai-assistant-widget-header-more-btn', '');
+      moreBtn.type = 'button';
+      setSvgButtonIcon(moreBtn, INLINE_ICON_PATHS.more, '更多功能');
+      moreBtn.setAttribute('aria-haspopup', 'menu');
+      moreBtn.setAttribute('aria-expanded', 'false');
+      const moreMenu = createEl('div', 'ai-assistant-widget-header-more-menu');
+      moreMenu.hidden = true;
+      moreMenu.setAttribute('role', 'menu');
+      moreMenu.setAttribute('aria-label', '更多功能');
+
+      const fullscreenBtn = createEl('button', 'ai-assistant-widget-header-menu-item', '');
       fullscreenBtn.type = 'button';
-      fullscreenBtn.title = '全螢幕';
-      fullscreenBtn.setAttribute('aria-label', '全螢幕');
-      fullscreenBtn.addEventListener('click', () => this.toggleFullscreen());
+      fullscreenBtn.setAttribute('role', 'menuitem');
+      fullscreenBtn.addEventListener('click', () => {
+        this.closeHeaderMoreMenu(false);
+        this.toggleFullscreen();
+      });
       this.fullscreenBtnEl = fullscreenBtn;
       this.syncFullscreenButton();
-      const clearBtn = createEl('button', 'ai-assistant-widget-icon-btn btn btn-sm', '');
-      setSvgButtonIcon(clearBtn, INLINE_ICON_PATHS.rotateCcw, '重新開始');
-      clearBtn.addEventListener('click', () => this.resetConversation());
-      const closeBtn = createEl('button', 'ai-assistant-widget-icon-btn btn btn-sm', '');
-      setIconOrText(closeBtn, 'fa-solid fa-xmark', '關閉');
-      closeBtn.title = '關閉';
-      closeBtn.setAttribute('aria-label', '關閉');
+
+      const exportBtn = createEl('button', 'ai-assistant-widget-header-menu-item ai-assistant-widget-export-conversation', '');
+      exportBtn.type = 'button';
+      exportBtn.setAttribute('role', 'menuitem');
+      setSvgMenuItemIcon(exportBtn, INLINE_ICON_PATHS.download, '匯出目前對話');
+      exportBtn.disabled = true;
+      exportBtn.setAttribute('aria-disabled', 'true');
+      exportBtn.addEventListener('click', () => {
+        this.closeHeaderMoreMenu(false);
+        this.exportCurrentConversation();
+      });
+      this.exportConversationBtnEl = exportBtn;
+
+      const experienceFeedbackBtn = createEl('button', 'ai-assistant-widget-header-menu-item ai-assistant-widget-experience-feedback-menu-item', '');
+      experienceFeedbackBtn.type = 'button';
+      experienceFeedbackBtn.setAttribute('role', 'menuitem');
+      setSvgMenuItemIcon(experienceFeedbackBtn, INLINE_ICON_PATHS.messageCircle, '提供使用體驗回饋');
+      experienceFeedbackBtn.addEventListener('click', () => {
+        this.closeHeaderMoreMenu(false);
+        this.openExperienceFeedbackDialog();
+      });
+
+      let supportEscalationBtn = null;
+      if (this.config.supportEscalationEnabled === true) {
+        supportEscalationBtn = createEl('button', 'ai-assistant-widget-header-menu-item ai-assistant-widget-support-escalation-menu-item', '');
+        supportEscalationBtn.type = 'button';
+        supportEscalationBtn.setAttribute('role', 'menuitem');
+        setSvgMenuItemIcon(supportEscalationBtn, INLINE_ICON_PATHS.messageCircle, this.config.supportEscalationLabel || '轉交客服');
+        supportEscalationBtn.addEventListener('click', () => {
+          this.closeHeaderMoreMenu(false);
+          this.openSupportEscalationDialog();
+        });
+      }
+      this.supportEscalationMenuBtnEl = supportEscalationBtn;
+
+      const clearBtn = createEl('button', 'ai-assistant-widget-header-menu-item', '');
+      clearBtn.type = 'button';
+      clearBtn.setAttribute('role', 'menuitem');
+      setSvgMenuItemIcon(clearBtn, INLINE_ICON_PATHS.rotateCcw, '重新開始');
+      clearBtn.addEventListener('click', () => {
+        this.closeHeaderMoreMenu(false);
+        this.resetConversation();
+      });
+      this.headerResetBtnEl = clearBtn;
+
+      moreMenu.appendChild(fullscreenBtn);
+      moreMenu.appendChild(exportBtn);
+      moreMenu.appendChild(experienceFeedbackBtn);
+      if (supportEscalationBtn) moreMenu.appendChild(supportEscalationBtn);
+      moreMenu.appendChild(clearBtn);
+      moreBtn.addEventListener('click', () => this.toggleHeaderMoreMenu());
+      moreWrap.appendChild(moreBtn);
+      moreWrap.appendChild(moreMenu);
+      this.headerMoreBtnEl = moreBtn;
+      this.headerMoreMenuEl = moreMenu;
+      this.headerMoreWrapEl = moreWrap;
+
+      const closeBtn = createEl('button', 'ai-assistant-widget-icon-btn', '');
+      closeBtn.type = 'button';
+      setSvgButtonIcon(closeBtn, INLINE_ICON_PATHS.close, '關閉');
       closeBtn.addEventListener('click', () => this.close());
-      headerActions.appendChild(fullscreenBtn);
-      headerActions.appendChild(clearBtn);
+      headerActions.appendChild(moreWrap);
       headerActions.appendChild(closeBtn);
       header.appendChild(headerActions);
 
       const body = createEl('div', 'ai-assistant-widget-body');
-      this.welcomeEl = createEl('div', 'ai-assistant-widget-welcome');
-      this.welcomeEl.appendChild(createEl('div', 'ai-assistant-widget-welcome-kicker', this.config.welcomeKicker));
-      this.welcomeEl.appendChild(createEl('div', 'ai-assistant-widget-welcome-title', this.config.welcomeTitle));
-      this.welcomeEl.appendChild(buildSafeEmbedMarkdownContent(this.config.welcomeMessage, 'ai-assistant-widget-welcome-text ai-assistant-widget-embed-markdown'));
+      // v28.6.19.22.0.0.78：歡迎區改成 AI 助理對話泡泡，首次進入就像助理主動開場。
+      this.welcomeEl = createEl('div', 'ai-assistant-widget-welcome ai-assistant-widget-intro-message');
+      const welcomeContent = createEl('div', 'ai-assistant-widget-intro-content ai-assistant-widget-intro-content-welcome');
+      welcomeContent.appendChild(createEl('div', 'ai-assistant-widget-welcome-kicker', this.config.welcomeKicker));
+      welcomeContent.appendChild(createEl('div', 'ai-assistant-widget-welcome-title', this.config.welcomeTitle));
+      welcomeContent.appendChild(buildSafeEmbedMarkdownContent(this.config.welcomeMessage, 'ai-assistant-widget-welcome-text ai-assistant-widget-embed-markdown'));
+      this.welcomeEl.appendChild(this.buildIntroAssistantShell(welcomeContent, 'welcome'));
       this.suggestionsWrapEl = createEl('div', 'ai-assistant-widget-suggestions-wrap');
       this.suggestionsHeaderEl = createEl('div', 'ai-assistant-widget-suggestions-header');
       this.suggestionsHeaderEl.appendChild(createEl('div', 'ai-assistant-widget-suggestions-title', '快速提問'));
       this.suggestionsToggleBtnEl = createEl('button', 'ai-assistant-widget-suggestions-toggle', '');
       this.suggestionsToggleBtnEl.type = 'button';
       syncSuggestionsToggleIcon(this.suggestionsToggleBtnEl, false);
-      this.suggestionsToggleBtnEl.addEventListener('click', () => {
+      const toggleSuggestionsExpanded = () => {
+        if (!this.suggestionsToggleBtnEl || this.suggestionsToggleBtnEl.hidden) return;
         this.suggestionsExpanded = !this.suggestionsExpanded;
         this.applySuggestionsState();
+      };
+      this.suggestionsToggleBtnEl.addEventListener('click', (event) => {
+        event.stopPropagation();
+        toggleSuggestionsExpanded();
+      });
+      // v0.11.3：除了右側按鈕，也讓整個「快速提問」標題列可收合 / 展開。
+      // 按鈕本身仍保留鍵盤與無障礙操作，標題列 click 僅擴大滑鼠 / 觸控命中區。
+      this.suggestionsHeaderEl.addEventListener('click', (event) => {
+        if (event.target && typeof event.target.closest === 'function' && event.target.closest('.ai-assistant-widget-suggestions-toggle')) return;
+        toggleSuggestionsExpanded();
       });
       this.suggestionsHeaderEl.appendChild(this.suggestionsToggleBtnEl);
       this.suggestionsWrapEl.appendChild(this.suggestionsHeaderEl);
       this.suggestionsEl = createEl('div', 'ai-assistant-widget-suggestions');
       this.suggestionsWrapEl.appendChild(this.suggestionsEl);
-      // v28.6.19.18.100：首次畫面先顯示「快速提問」，再顯示歡迎文字。
-      // 讓使用者一開啟 Widget 時先看到可點選的入口，歡迎說明則作為下方輔助內容。
+      // v28.6.19.22.0.0.78：快速提問固定在對話區上方；首次進入與重新開始都不再改變位置。
+      // Welcome / Empty 使用 AI 回答泡泡語言，但仍依一般對話閱讀順序由上往下排列。
       body.appendChild(this.suggestionsWrapEl);
       body.appendChild(this.welcomeEl);
       this.messagesEl = createEl('div', 'ai-assistant-widget-messages');
@@ -2267,35 +2716,85 @@
       body.appendChild(this.scrollToBottomBtnEl);
 
       const footer = createEl('div', 'ai-assistant-widget-footer');
+      const guidedFaqStatusBar = createEl('div', 'ai-assistant-widget-guided-status-bar');
+      guidedFaqStatusBar.hidden = true;
+      guidedFaqStatusBar.setAttribute('aria-hidden', 'true');
+      guidedFaqStatusBar.setAttribute('aria-live', 'polite');
+      guidedFaqStatusBar.setAttribute('aria-label', '引導式 FAQ 狀態');
+      const guidedFaqStatusText = createEl('div', 'ai-assistant-widget-guided-status-text', '正在依選項引導回答');
+      const guidedFaqStatusExitBtn = createEl('button', 'ai-assistant-widget-guided-status-exit', '離開引導');
+      guidedFaqStatusExitBtn.type = 'button';
+      guidedFaqStatusExitBtn.title = '離開目前的引導式 FAQ，回到一般提問模式。';
+      guidedFaqStatusExitBtn.setAttribute('aria-label', '離開引導式 FAQ，回到一般提問模式');
+      guidedFaqStatusExitBtn.addEventListener('click', () => {
+        if (this.isBusy || guidedFaqStatusExitBtn.disabled) return;
+        this.exitGuidedFaqFlow();
+      });
+      guidedFaqStatusBar.appendChild(guidedFaqStatusText);
+      guidedFaqStatusBar.appendChild(guidedFaqStatusExitBtn);
+      this.guidedFaqStatusBarEl = guidedFaqStatusBar;
+      this.guidedFaqStatusTextEl = guidedFaqStatusText;
+      this.guidedFaqStatusExitBtnEl = guidedFaqStatusExitBtn;
+      footer.appendChild(guidedFaqStatusBar);
       const inputRow = createEl('div', 'ai-assistant-widget-input-row');
       this.textareaEl = createEl('textarea', 'ai-assistant-widget-textarea');
       this.textareaEl.placeholder = this.config.placeholder;
       this.textareaEl.setAttribute('aria-label', '輸入問題');
       this.textareaEl.setAttribute('rows', '1');
-      this.textareaEl.addEventListener('input', () => this.autoResizeTextarea());
+      this.textareaEl.addEventListener('input', () => {
+        this.questionHistoryCursor = -1;
+        this.autoResizeTextarea();
+        this.syncQuestionHistoryControls();
+      });
       this.textareaEl.addEventListener('keydown', (e) => {
+        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && this.shouldHandleQuestionHistoryKey(e)) {
+          const moved = this.navigateQuestionHistory(e.key === 'ArrowUp' ? -1 : 1);
+          if (moved) e.preventDefault();
+          return;
+        }
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           this.sendCurrentMessage();
         }
       });
+
+      // v28.6.19.22.0.0.149：輸入框左側提供上下排列的提問歷史導覽鈕。
+      // 不新增 data-* 設定；此功能與既有「雙擊已提問訊息帶回輸入框」同屬 Widget 基礎輸入體驗。
+      const questionHistoryNav = createEl('div', 'ai-assistant-widget-question-history-nav');
+      questionHistoryNav.setAttribute('role', 'group');
+      questionHistoryNav.setAttribute('aria-label', '提問歷史');
+      const questionHistoryPrevBtn = createEl('button', 'ai-assistant-widget-question-history-btn is-prev', '');
+      questionHistoryPrevBtn.type = 'button';
+      setSvgButtonIcon(questionHistoryPrevBtn, INLINE_ICON_PATHS.chevronUp, '前一個提問');
+      questionHistoryPrevBtn.addEventListener('click', () => this.navigateQuestionHistory(-1));
+      const questionHistoryNextBtn = createEl('button', 'ai-assistant-widget-question-history-btn is-next', '');
+      questionHistoryNextBtn.type = 'button';
+      setSvgButtonIcon(questionHistoryNextBtn, INLINE_ICON_PATHS.chevronDown, '後一個提問');
+      questionHistoryNextBtn.addEventListener('click', () => this.navigateQuestionHistory(1));
+      questionHistoryNav.appendChild(questionHistoryPrevBtn);
+      questionHistoryNav.appendChild(questionHistoryNextBtn);
+      this.questionHistoryPrevBtnEl = questionHistoryPrevBtn;
+      this.questionHistoryNextBtnEl = questionHistoryNextBtn;
+
       const inputResetBtn = createEl('button', 'ai-assistant-widget-input-reset', '');
       inputResetBtn.type = 'button';
       setSvgButtonIcon(inputResetBtn, INLINE_ICON_PATHS.rotateCcw, '重新開始');
       inputResetBtn.addEventListener('click', () => this.resetConversationFromInput());
       this.inputResetBtnEl = inputResetBtn;
 
-      const sendBtn = createEl('button', 'ai-assistant-widget-send btn btn-primary', '');
-      sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      const sendBtn = createEl('button', 'ai-assistant-widget-send', '');
+      sendBtn.appendChild(createProductIconSvg('send', 'ai-assistant-widget-product-icon ai-assistant-widget-send-product-icon'));
       sendBtn.title = '送出';
       sendBtn.setAttribute('aria-label', '送出');
       sendBtn.style.background = this.config.primaryColor;
       sendBtn.addEventListener('click', () => this.sendCurrentMessage());
       this.sendBtnEl = sendBtn;
+      inputRow.appendChild(questionHistoryNav);
       inputRow.appendChild(this.textareaEl);
       if (this.config.showInputResetButton) inputRow.appendChild(inputResetBtn);
       inputRow.appendChild(sendBtn);
       footer.appendChild(inputRow);
+      this.syncQuestionHistoryControls();
       this.statusEl = createEl('div', 'ai-assistant-widget-status');
       this.statusEl.id = this.statusId;
       this.statusEl.setAttribute('role', 'status');
@@ -2314,6 +2813,12 @@
       resetConfirmTitle.id = this.panelId + '-reset-confirm-title';
       const resetConfirmDesc = createEl('div', 'ai-assistant-widget-reset-confirm-desc', '重新開始後，畫面上的目前對話會清空，並建立新的對話。');
       resetConfirmDesc.id = this.panelId + '-reset-confirm-desc';
+      const resetConfirmInput = createEl('input', 'ai-assistant-widget-reset-confirm-input');
+      resetConfirmInput.type = 'text';
+      resetConfirmInput.maxLength = 40;
+      resetConfirmInput.autocomplete = 'off';
+      resetConfirmInput.hidden = true;
+      resetConfirmInput.setAttribute('aria-label', '對話名稱');
       const resetConfirmActions = createEl('div', 'ai-assistant-widget-reset-confirm-actions');
       const resetCancelBtn = createEl('button', 'ai-assistant-widget-reset-confirm-btn ai-assistant-widget-reset-confirm-cancel', '取消');
       resetCancelBtn.type = 'button';
@@ -2323,6 +2828,7 @@
       resetConfirmActions.appendChild(resetOkBtn);
       resetConfirmCard.appendChild(resetConfirmTitle);
       resetConfirmCard.appendChild(resetConfirmDesc);
+      resetConfirmCard.appendChild(resetConfirmInput);
       resetConfirmCard.appendChild(resetConfirmActions);
       resetConfirm.appendChild(resetConfirmCard);
       resetConfirm.addEventListener('click', (event) => {
@@ -2335,27 +2841,274 @@
         }
       });
       resetCancelBtn.addEventListener('click', () => this.closeResetConfirmation(false));
-      resetOkBtn.addEventListener('click', () => this.closeResetConfirmation(true));
+      resetOkBtn.addEventListener('click', () => {
+        if (this.resetConfirmMode === 'rename') {
+          const value = String(resetConfirmInput.value || '').replace(/\s+/g, ' ').trim();
+          if (!value) {
+            this.setStatus('請輸入對話名稱。', { tone: 'warning', duration: 2600 });
+            resetConfirmInput.focus();
+            return;
+          }
+          this.closeResetConfirmation(value.slice(0, 40));
+          return;
+        }
+        this.closeResetConfirmation(true);
+      });
       this.resetConfirmEl = resetConfirm;
+      this.resetConfirmTitleEl = resetConfirmTitle;
+      this.resetConfirmDescEl = resetConfirmDesc;
+      this.resetConfirmOkBtnEl = resetOkBtn;
+      this.resetConfirmInputEl = resetConfirmInput;
+      this.resetConfirmMode = 'confirm';
 
+      const experienceFeedback = createEl('div', 'ai-assistant-widget-experience-feedback-dialog');
+      experienceFeedback.hidden = true;
+      experienceFeedback.setAttribute('role', 'dialog');
+      experienceFeedback.setAttribute('aria-modal', 'true');
+      experienceFeedback.setAttribute('aria-labelledby', this.panelId + '-experience-feedback-title');
+      experienceFeedback.setAttribute('aria-describedby', this.panelId + '-experience-feedback-desc');
+      experienceFeedback.setAttribute('tabindex', '-1');
+      const experienceCard = createEl('div', 'ai-assistant-widget-experience-feedback-card');
+      const experienceTitle = createEl('div', 'ai-assistant-widget-experience-feedback-title', '使用體驗回饋');
+      experienceTitle.id = this.panelId + '-experience-feedback-title';
+      const experienceDesc = createEl('div', 'ai-assistant-widget-experience-feedback-desc', '請評價整體 Widget 的使用、體驗與互動，協助我們持續改善；請勿填寫姓名、電話等個人資料。');
+      experienceDesc.id = this.panelId + '-experience-feedback-desc';
+      const experienceRatingLabel = createEl('div', 'ai-assistant-widget-experience-feedback-section-label', '整體滿意度（必填）');
+      const experienceRatings = createEl('div', 'ai-assistant-widget-experience-feedback-ratings');
+      experienceRatings.setAttribute('role', 'group');
+      experienceRatings.setAttribute('aria-label', '整體滿意度');
+      const ratingItems = [
+        { level: 1, icon: '😞', label: '非常不滿' },
+        { level: 2, icon: '🙁', label: '不滿意' },
+        { level: 3, icon: '😐', label: '普通' },
+        { level: 4, icon: '🙂', label: '滿意' },
+        { level: 5, icon: '😄', label: '非常滿意' }
+      ];
+      this.experienceFeedbackRatingButtons = ratingItems.map((item) => {
+        const button = createEl('button', 'ai-assistant-widget-experience-feedback-rating', '');
+        button.type = 'button';
+        button.dataset.level = String(item.level);
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', `${item.level} 分，${item.label}`);
+        button.appendChild(createEl('span', 'ai-assistant-widget-experience-feedback-rating-icon', item.icon));
+        button.appendChild(createEl('span', 'ai-assistant-widget-experience-feedback-rating-label', item.label));
+        button.addEventListener('click', () => this.selectExperienceFeedbackLevel(item.level));
+        experienceRatings.appendChild(button);
+        return button;
+      });
+      const experienceTextLabel = createEl('label', 'ai-assistant-widget-experience-feedback-text-label', '使用建議（選填）');
+      const experienceTextarea = createEl('textarea', 'ai-assistant-widget-experience-feedback-textarea');
+      experienceTextarea.rows = 4;
+      experienceTextarea.maxLength = 1000;
+      experienceTextarea.placeholder = '可說明好用或需要改善的地方，最多 1000 字；請勿填寫個人資料。';
+      experienceTextLabel.appendChild(experienceTextarea);
+      const experienceFooter = createEl('div', 'ai-assistant-widget-experience-feedback-footer');
+      const experienceCount = createEl('span', 'ai-assistant-widget-experience-feedback-count', '0 / 1000');
+      const experienceActions = createEl('div', 'ai-assistant-widget-experience-feedback-actions');
+      const experienceCancel = createEl('button', 'ai-assistant-widget-experience-feedback-btn is-cancel', '取消');
+      const experienceSubmit = createEl('button', 'ai-assistant-widget-experience-feedback-btn is-submit', '送出回饋');
+      experienceCancel.type = 'button';
+      experienceSubmit.type = 'button';
+      experienceActions.appendChild(experienceCancel);
+      experienceActions.appendChild(experienceSubmit);
+      experienceFooter.appendChild(experienceCount);
+      experienceFooter.appendChild(experienceActions);
+      experienceCard.appendChild(experienceTitle);
+      experienceCard.appendChild(experienceDesc);
+      experienceCard.appendChild(experienceRatingLabel);
+      experienceCard.appendChild(experienceRatings);
+      experienceCard.appendChild(experienceTextLabel);
+      experienceCard.appendChild(experienceFooter);
+      experienceFeedback.appendChild(experienceCard);
+      experienceFeedback.addEventListener('click', (event) => {
+        if (event.target === experienceFeedback) this.closeExperienceFeedbackDialog();
+      });
+      experienceTextarea.addEventListener('input', () => {
+        experienceCount.textContent = `${experienceTextarea.value.length} / 1000`;
+      });
+      experienceCancel.addEventListener('click', () => this.closeExperienceFeedbackDialog());
+      experienceSubmit.addEventListener('click', () => this.submitExperienceFeedback());
+      this.experienceFeedbackEl = experienceFeedback;
+      this.experienceFeedbackTextEl = experienceTextarea;
+      this.experienceFeedbackCountEl = experienceCount;
+      this.experienceFeedbackSubmitBtnEl = experienceSubmit;
+
+      // v28.6.19.20.3：建立正式的轉交客服 Dialog。
+      // v20.0～v20.2 雖已有選單入口、送出函式與 API，但漏建表單 DOM，
+      // 導致點擊「轉交客服」時 supportEscalationEl 為 null 而直接返回。
+      const supportDialog = createEl('div', 'ai-assistant-widget-support-dialog');
+      supportDialog.hidden = true;
+      supportDialog.setAttribute('role', 'dialog');
+      supportDialog.setAttribute('aria-modal', 'true');
+      supportDialog.setAttribute('aria-labelledby', this.panelId + '-support-title');
+      supportDialog.setAttribute('aria-describedby', this.panelId + '-support-desc');
+      supportDialog.setAttribute('tabindex', '-1');
+
+      const supportCard = createEl('div', 'ai-assistant-widget-support-card');
+      // v28.6.19.20.28.9.7：外層卡片只負責圓角、邊框與裁切；內層內容區負責捲動，避免捲軸破壞右側圓角。
+      const supportScroll = createEl('div', 'ai-assistant-widget-support-scroll');
+      const supportTitle = createEl('div', 'ai-assistant-widget-support-title', this.config.supportEscalationLabel || '轉交客服');
+      supportTitle.id = this.panelId + '-support-title';
+      const supportDesc = createEl('div', 'ai-assistant-widget-support-desc', '送出後會建立客服案件並保留目前對話；若啟用 LINE 接續，會引導您加入官方帳號並完成身分綁定。');
+      supportDesc.id = this.panelId + '-support-desc';
+      const supportInlineStatus = createEl('div', 'ai-assistant-widget-support-status');
+      supportInlineStatus.hidden = true;
+      supportInlineStatus.setAttribute('role', 'status');
+      supportInlineStatus.setAttribute('aria-live', 'polite');
+
+      const supportQuestionLabel = createEl('div', 'ai-assistant-widget-support-field');
+      const supportQuestionHead = createEl('div', 'ai-assistant-widget-support-field-head');
+      const supportQuestionTitle = createEl('label', 'ai-assistant-widget-support-field-title', '要轉交的問題（必填）');
+      const supportSummaryBtn = createEl('button', 'ai-assistant-widget-support-ai-summary-btn', 'AI 整理目前對話');
+      supportSummaryBtn.type = 'button';
+      supportSummaryBtn.title = '使用目前 AI 助理模型整理本次對話重點並填入下方欄位';
+      const supportQuestion = createEl('textarea', 'ai-assistant-widget-support-textarea');
+      supportQuestion.id = this.panelId + '-support-question';
+      supportQuestion.rows = 5;
+      supportQuestion.maxLength = 2000;
+      supportQuestion.placeholder = '請確認或補充要交由客服處理的問題，最多 2000 字。';
+      supportQuestionTitle.htmlFor = supportQuestion.id;
+      const supportQuestionHint = createEl('small', 'ai-assistant-widget-support-field-hint', '預設帶入最後一則提問；需要時可用 AI 整理整段對話，填入後仍可自行修改。');
+      supportQuestionHead.appendChild(supportQuestionTitle);
+      supportQuestionHead.appendChild(supportSummaryBtn);
+      supportQuestionLabel.appendChild(supportQuestionHead);
+      supportQuestionLabel.appendChild(supportQuestion);
+      supportQuestionLabel.appendChild(supportQuestionHint);
+
+      const supportIdentityGrid = createEl('div', 'ai-assistant-widget-support-grid');
+      const supportNameLabel = createEl('label', 'ai-assistant-widget-support-field', '姓名（選填）');
+      const supportName = createEl('input', 'ai-assistant-widget-support-input');
+      supportName.id = this.panelId + '-support-name';
+      supportName.type = 'text';
+      supportName.maxLength = 100;
+      supportName.autocomplete = 'name';
+      supportName.placeholder = '方便客服稱呼您';
+      supportNameLabel.htmlFor = supportName.id;
+      supportNameLabel.appendChild(supportName);
+
+      const supportMethodLabel = createEl('label', 'ai-assistant-widget-support-field', '希望回覆方式');
+      const supportMethod = createEl('select', 'ai-assistant-widget-support-input');
+      supportMethod.id = this.panelId + '-support-method';
+      [['NONE','不指定'],['EMAIL','Email'],['PHONE','電話']].forEach(([value, label]) => {
+        const option = createEl('option', '', label);
+        option.value = value;
+        supportMethod.appendChild(option);
+      });
+      supportMethodLabel.htmlFor = supportMethod.id;
+      supportMethodLabel.appendChild(supportMethod);
+      supportIdentityGrid.appendChild(supportNameLabel);
+      supportIdentityGrid.appendChild(supportMethodLabel);
+
+      const supportContactGrid = createEl('div', 'ai-assistant-widget-support-grid');
+      const supportEmailLabel = createEl('label', 'ai-assistant-widget-support-field', 'Email（選填）');
+      const supportEmail = createEl('input', 'ai-assistant-widget-support-input');
+      supportEmail.id = this.panelId + '-support-email';
+      supportEmail.type = 'email';
+      supportEmail.maxLength = 320;
+      supportEmail.autocomplete = 'email';
+      supportEmail.placeholder = 'example@email.com';
+      supportEmailLabel.htmlFor = supportEmail.id;
+      supportEmailLabel.appendChild(supportEmail);
+
+      const supportPhoneLabel = createEl('label', 'ai-assistant-widget-support-field', '電話（選填）');
+      const supportPhone = createEl('input', 'ai-assistant-widget-support-input');
+      supportPhone.id = this.panelId + '-support-phone';
+      supportPhone.type = 'tel';
+      supportPhone.maxLength = 50;
+      supportPhone.autocomplete = 'tel';
+      supportPhone.placeholder = '請填寫可聯絡電話';
+      supportPhoneLabel.htmlFor = supportPhone.id;
+      supportPhoneLabel.appendChild(supportPhone);
+      supportContactGrid.appendChild(supportEmailLabel);
+      supportContactGrid.appendChild(supportPhoneLabel);
+
+      const supportConsentLabel = createEl('label', 'ai-assistant-widget-support-consent');
+      const supportConsent = createEl('input');
+      supportConsent.type = 'checkbox';
+      supportConsent.id = this.panelId + '-support-consent';
+      const supportConsentText = createEl('span', '', '我同意將本次對話、問題摘要、LINE 綁定狀態與所填聯絡資料提供給網站客服，用於案件處理與聯繫。');
+      supportConsentLabel.htmlFor = supportConsent.id;
+      supportConsentLabel.appendChild(supportConsent);
+      supportConsentLabel.appendChild(supportConsentText);
+
+      const supportFooter = createEl('div', 'ai-assistant-widget-support-footer');
+      const supportCancel = createEl('button', 'ai-assistant-widget-support-btn is-cancel', '取消');
+      const supportSubmit = createEl('button', 'ai-assistant-widget-support-btn is-submit', '送出客服案件');
+      supportCancel.type = 'button';
+      supportSubmit.type = 'button';
+      supportFooter.appendChild(supportCancel);
+      supportFooter.appendChild(supportSubmit);
+
+      supportScroll.appendChild(supportTitle);
+      supportScroll.appendChild(supportDesc);
+      supportScroll.appendChild(supportInlineStatus);
+      supportScroll.appendChild(supportQuestionLabel);
+      supportScroll.appendChild(supportIdentityGrid);
+      supportScroll.appendChild(supportContactGrid);
+      supportScroll.appendChild(supportConsentLabel);
+      const supportLineContinuation = createEl('div', 'ai-assistant-widget-line-continuation');
+      supportLineContinuation.hidden = true;
+      supportScroll.appendChild(supportLineContinuation);
+      supportScroll.appendChild(supportFooter);
+      supportCard.appendChild(supportScroll);
+      supportDialog.appendChild(supportCard);
+
+      supportDialog.addEventListener('click', (event) => {
+        if (event.target === supportDialog) this.closeSupportEscalationDialog();
+      });
+      supportDialog.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') { event.preventDefault(); this.closeSupportEscalationDialog(); }
+      });
+      supportMethod.addEventListener('change', () => this.syncSupportContactFields());
+      supportCancel.addEventListener('click', () => this.closeSupportEscalationDialog());
+      supportSummaryBtn.addEventListener('click', () => this.generateSupportEscalationSummary());
+      supportSubmit.addEventListener('click', () => this.submitSupportEscalation());
+
+      this.supportEscalationEl = supportDialog;
+      this.supportQuestionEl = supportQuestion;
+      this.supportSummaryBtnEl = supportSummaryBtn;
+      this.supportContactNameEl = supportName;
+      this.supportContactEmailEl = supportEmail;
+      this.supportContactPhoneEl = supportPhone;
+      this.supportContactMethodEl = supportMethod;
+      this.supportPrivacyConsentEl = supportConsent;
+      this.supportSubmitBtnEl = supportSubmit;
+      this.supportInlineStatusEl = supportInlineStatus;
+      this.supportLineContinuationEl = supportLineContinuation;
+
+      if (this.config.multiConversationEnabled) {
+        panel.appendChild(this.buildConversationDrawer());
+      }
       panel.appendChild(header);
       panel.appendChild(body);
       panel.appendChild(footer);
       panel.appendChild(resetConfirm);
+      panel.appendChild(experienceFeedback);
+      panel.appendChild(supportDialog);
       modalDialog.appendChild(panel);
       const resizeHandle = createEl('button', 'ai-assistant-widget-resize-handle', '');
       resizeHandle.type = 'button';
       resizeHandle.title = '拖曳調整視窗尺寸';
       resizeHandle.setAttribute('aria-label', '拖曳調整視窗尺寸');
       resizeHandle.setAttribute('tabindex', '0');
-      resizeHandle.addEventListener('pointerdown', (event) => this.startPanelResize(event));
-      resizeHandle.addEventListener('keydown', (event) => this.handlePanelResizeKeydown(event));
+      resizeHandle.addEventListener('pointerdown', (event) => this.startPanelResize(event, 'both'));
+      resizeHandle.addEventListener('keydown', (event) => this.handlePanelResizeKeydown(event, 'both'));
       modalDialog.appendChild(resizeHandle);
-      this.resizeHandleEl = resizeHandle;
+
+      // v28.6.19.20.29.1.0.9：左右下角視窗除了原本角落的寬高調整外，
+      // 再提供一個與 drawer 相同語意的側邊純水平調整控制帶；其他模式由 CSS 隱藏。
+      const horizontalResizeHandle = createEl('button', 'ai-assistant-widget-resize-handle ai-assistant-widget-resize-handle-horizontal', '');
+      horizontalResizeHandle.type = 'button';
+      horizontalResizeHandle.title = '拖曳調整視窗寬度';
+      horizontalResizeHandle.setAttribute('aria-label', '拖曳調整視窗寬度');
+      horizontalResizeHandle.setAttribute('tabindex', '0');
+      horizontalResizeHandle.addEventListener('pointerdown', (event) => this.startPanelResize(event, 'width'));
+      horizontalResizeHandle.addEventListener('keydown', (event) => this.handlePanelResizeKeydown(event, 'width'));
+      modalDialog.appendChild(horizontalResizeHandle);
       this.modalDialogEl = modalDialog;
       modalShell.appendChild(modalDialog);
 
-      this.launcherEl = createEl('button', 'ai-assistant-widget-launcher btn btn-primary shadow', '');
+      this.launcherEl = createEl('button', 'ai-assistant-widget-launcher', '');
       applyLauncherContent(this.launcherEl, this.config);
       this.launcherEl.type = 'button';
       this.launcherEl.style.background = this.config.primaryColor;
@@ -2381,6 +3134,12 @@
       this.container = modalShell;
       this.boundDocumentKeydown = (e) => this.handleRootKeydown(e);
       root.addEventListener('keydown', this.boundDocumentKeydown);
+      this.boundHeaderMoreOutsideClick = (e) => {
+        if (!this.headerMoreMenuEl || this.headerMoreMenuEl.hidden) return;
+        if (this.headerMoreWrapEl && this.headerMoreWrapEl.contains(e.target)) return;
+        this.closeHeaderMoreMenu(false);
+      };
+      root.addEventListener('pointerdown', this.boundHeaderMoreOutsideClick);
       this.boundFullscreenChange = () => this.syncFullscreenButton();
       this.fullscreenEventRoots = [document];
       const widgetRootNode = typeof root.getRootNode === 'function' ? root.getRootNode() : null;
@@ -2454,21 +3213,22 @@
     /**
      * 使用者拖曳 Widget 面板邊界時，動態更新 CSS 變數控制尺寸。
      * - modal：右下角拖曳，同時調整寬與高。
-     * - right-bottom-window：左上角拖曳，向左調寬、向上調高。
-     * - left-bottom-window：右上角拖曳，向右調寬、向上調高。
+     * - right-bottom-window：左上角可同時調整寬高；左側邊界可單純向左／向右調整寬度。
+     * - left-bottom-window：右上角可同時調整寬高；右側邊界可單純向右／向左調整寬度。
      * - drawer-left：右側拖曳，只調整寬度。
      * - drawer-right：左側拖曳，只調整寬度。
      * - 手機或全螢幕模式不啟用，避免干擾觸控與行動版全螢幕體驗。
      */
-    startPanelResize(event) {
+    startPanelResize(event, resizeAxis = 'both') {
       if (!this.rootEl || !this.modalDialogEl || isMobileViewport()) return;
       if (document.fullscreenElement) return;
       if (event.button !== undefined && event.button !== 0) return;
 
       event.preventDefault();
       event.stopPropagation();
-      if (this.resizeHandleEl && this.resizeHandleEl.setPointerCapture && event.pointerId !== undefined) {
-        try { this.resizeHandleEl.setPointerCapture(event.pointerId); } catch (_) {}
+      const activeResizeHandle = event.currentTarget;
+      if (activeResizeHandle && activeResizeHandle.setPointerCapture && event.pointerId !== undefined) {
+        try { activeResizeHandle.setPointerCapture(event.pointerId); } catch (_) {}
       }
 
       const mode = this.config.panelMode;
@@ -2492,10 +3252,12 @@
           nextWidth = startWidth + deltaX;
         }
 
-        if (mode === 'modal') {
-          nextHeight = startHeight + deltaY;
-        } else if (mode === 'right-bottom-window' || mode === 'left-bottom-window') {
-          nextHeight = startHeight - deltaY;
+        if (resizeAxis !== 'width') {
+          if (mode === 'modal') {
+            nextHeight = startHeight + deltaY;
+          } else if (mode === 'right-bottom-window' || mode === 'left-bottom-window') {
+            nextHeight = startHeight - deltaY;
+          }
         }
 
         this.applyPanelSize(nextWidth, isResizableWindowPanelMode(mode) ? nextHeight : null);
@@ -2515,7 +3277,7 @@
       global.addEventListener('pointercancel', this.boundPanelResizeEnd);
     }
 
-    handlePanelResizeKeydown(event) {
+    handlePanelResizeKeydown(event, resizeAxis = 'both') {
       if (!this.rootEl || !this.modalDialogEl || isMobileViewport()) return;
       if (document.fullscreenElement) return;
       const key = event.key;
@@ -2527,7 +3289,7 @@
       let nextWidth = rect.width;
       let nextHeight = rect.height;
 
-      if (mode === 'right-bottom-window') {
+      if (mode === 'right-bottom-window' || mode === 'drawer-right') {
         if (key === 'ArrowLeft') nextWidth += step;
         if (key === 'ArrowRight') nextWidth -= step;
       } else {
@@ -2535,12 +3297,16 @@
         if (key === 'ArrowLeft') nextWidth -= step;
       }
 
-      if (mode === 'right-bottom-window' || mode === 'left-bottom-window') {
-        if (key === 'ArrowUp') nextHeight += step;
-        if (key === 'ArrowDown') nextHeight -= step;
-      } else if (mode === 'modal') {
-        if (key === 'ArrowDown') nextHeight += step;
-        if (key === 'ArrowUp') nextHeight -= step;
+      if (resizeAxis === 'width' && (key === 'ArrowUp' || key === 'ArrowDown')) return;
+
+      if (resizeAxis !== 'width') {
+        if (mode === 'right-bottom-window' || mode === 'left-bottom-window') {
+          if (key === 'ArrowUp') nextHeight += step;
+          if (key === 'ArrowDown') nextHeight -= step;
+        } else if (mode === 'modal') {
+          if (key === 'ArrowDown') nextHeight += step;
+          if (key === 'ArrowUp') nextHeight -= step;
+        }
       }
       if (!isResizableWindowPanelMode(mode) && (key === 'ArrowUp' || key === 'ArrowDown')) return;
 
@@ -2614,7 +3380,7 @@
         });
         this.suggestionsLoadCount = this.suggestionsEl.querySelectorAll('.ai-assistant-widget-chip').length;
         this.suggestionsLoadStatus = this.suggestionsLoadCount > 0 ? 'loaded' : 'empty';
-        this.suggestionsExpanded = this.hasConversationStarted ? false : (this.config.suggestionsMode === 'collapsed' ? false : true);
+        this.suggestionsExpanded = resolveSuggestionsExpanded(this.config.suggestionsMode, this.hasConversationStarted);
         this.applySuggestionsState();
       } catch (error) {
         this.suggestionsLoadStatus = 'failed';
@@ -2656,6 +3422,11 @@
       chips.forEach((chip) => chip.classList.toggle('is-hidden-by-collapse', shouldShowToggle && !expanded));
       this.suggestionsToggleBtnEl.hidden = !shouldShowToggle;
       syncSuggestionsToggleIcon(this.suggestionsToggleBtnEl, expanded);
+      if (this.suggestionsHeaderEl) {
+        this.suggestionsHeaderEl.classList.toggle('is-toggle-enabled', shouldShowToggle);
+        this.suggestionsHeaderEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        this.suggestionsHeaderEl.title = shouldShowToggle ? (expanded ? '收合快速提問' : '展開快速提問') : '';
+      }
     }
 
     updateFirstScreenState() {
@@ -2663,8 +3434,11 @@
       const firstScreenVariant = this.firstScreenVariant || 'initial';
       const isInitialScreen = preConversation && firstScreenVariant !== 'reset';
       const isResetScreen = preConversation && firstScreenVariant === 'reset';
-      const showWelcome = isInitialScreen && this.config.startView !== 'conversation' && this.config.showWelcome !== false;
-      const showEmptyMessages = !preConversation || (isResetScreen && this.config.showEmptyMessages !== false) || (isInitialScreen && this.config.startView === 'conversation' && this.config.showEmptyMessages !== false);
+      // v28.6.19.22.0.0.78：首次進入與重新開始的文案責任正式分離。
+      // initial 只使用 Welcome；reset / 使用者主動新增新對話才使用 Empty。
+      // Welcome 已是 AI 對話泡泡，因此不再沿用舊版 startView=conversation 就改顯示 Empty 的卡片時代規則。
+      const showWelcome = isInitialScreen && this.config.showWelcome !== false;
+      const showEmptyMessages = !preConversation || (isResetScreen && this.config.showEmptyMessages !== false);
       if (this.rootEl) {
         this.rootEl.classList.toggle('is-pre-conversation', preConversation);
         this.rootEl.classList.toggle('is-post-conversation', !preConversation);
@@ -2697,7 +3471,6 @@
         && !this.hasPlayedWelcomeEntrance
         && !this.hasConversationStarted
         && this.firstScreenVariant === 'initial'
-        && this.config.startView !== 'conversation'
         && this.config.showWelcome !== false
         && this.welcomeEl.getAttribute('aria-hidden') !== 'true'
       );
@@ -2794,11 +3567,24 @@
       }, 360);
     }
 
+    buildIntroAssistantShell(contentEl, variant = '') {
+      const shell = createEl('div', `ai-assistant-widget-assistant-shell ai-assistant-widget-intro-assistant-shell${variant ? ` is-${variant}` : ''}`);
+      const badge = buildAssistantAvatar(this.config);
+      if (badge) shell.appendChild(badge);
+      else shell.classList.add('without-assistant-avatar');
+      const block = createEl('div', 'ai-assistant-widget-answer-block ai-assistant-widget-intro-answer-block');
+      block.appendChild(contentEl);
+      shell.appendChild(block);
+      return shell;
+    }
+
     buildEmptyState() {
-      const empty = createEl('div', 'ai-assistant-widget-empty ai-assistant-widget-empty-card');
-      empty.appendChild(createEl('div', 'ai-assistant-widget-empty-kicker', this.config.emptyKicker));
-      empty.appendChild(createEl('div', 'ai-assistant-widget-empty-title', this.config.emptyTitle));
-      empty.appendChild(buildSafeEmbedMarkdownContent(this.config.emptyMessage, 'ai-assistant-widget-empty-text ai-assistant-widget-embed-markdown'));
+      // v28.6.19.22.0.0.78：重新開始後的空訊息也採 AI 助理對話泡泡，不再顯示獨立說明卡。
+      const empty = createEl('div', 'ai-assistant-widget-empty ai-assistant-widget-empty-card ai-assistant-widget-intro-message');
+      const emptyContent = createEl('div', 'ai-assistant-widget-intro-content ai-assistant-widget-intro-content-empty');
+      emptyContent.appendChild(createEl('div', 'ai-assistant-widget-empty-kicker', this.config.emptyKicker));
+      emptyContent.appendChild(createEl('div', 'ai-assistant-widget-empty-title', this.config.emptyTitle));
+      emptyContent.appendChild(buildSafeEmbedMarkdownContent(this.config.emptyMessage, 'ai-assistant-widget-empty-text ai-assistant-widget-embed-markdown'));
       if (Array.isArray(this.config.emptyItems)) {
         const list = createEl('ul', 'ai-assistant-widget-empty-list');
         this.config.emptyItems.forEach((itemText) => {
@@ -2806,10 +3592,11 @@
           appendInlineMarkdownContent(item, itemText);
           list.appendChild(item);
         });
-        empty.appendChild(list);
+        emptyContent.appendChild(list);
       } else {
-        empty.appendChild(buildSafeEmbedMarkdownContent(this.config.emptyItems, 'ai-assistant-widget-empty-items-markdown ai-assistant-widget-embed-markdown'));
+        emptyContent.appendChild(buildSafeEmbedMarkdownContent(this.config.emptyItems, 'ai-assistant-widget-empty-items-markdown ai-assistant-widget-embed-markdown'));
       }
+      empty.appendChild(this.buildIntroAssistantShell(emptyContent, 'reset'));
       return empty;
     }
 
@@ -2890,6 +3677,77 @@
       this.statusClearTimer = null;
     }
 
+    getUserQuestionHistory() {
+      const records = Array.isArray(this.conversationExportRecords) ? this.conversationExportRecords : [];
+      return records
+        .filter((record) => record && String(record.role || '').toLowerCase() === 'user')
+        .map((record) => String(record.text || '').trim())
+        .filter(Boolean);
+    }
+
+    syncQuestionHistoryControls() {
+      const history = this.getUserQuestionHistory();
+      const count = history.length;
+      const cursor = Number.isInteger(this.questionHistoryCursor) ? this.questionHistoryCursor : -1;
+      const unavailable = this.isBusy || !this.textareaEl || this.textareaEl.disabled || count === 0;
+      const canPrevious = !unavailable && (cursor < 0 || cursor > 0);
+      const canNext = !unavailable && cursor >= 0 && cursor < count - 1;
+      if (this.questionHistoryPrevBtnEl) {
+        this.questionHistoryPrevBtnEl.disabled = !canPrevious;
+        this.questionHistoryPrevBtnEl.setAttribute('aria-disabled', canPrevious ? 'false' : 'true');
+      }
+      if (this.questionHistoryNextBtnEl) {
+        this.questionHistoryNextBtnEl.disabled = !canNext;
+        this.questionHistoryNextBtnEl.setAttribute('aria-disabled', canNext ? 'false' : 'true');
+      }
+    }
+
+    shouldHandleQuestionHistoryKey(event) {
+      if (!event || !this.textareaEl || this.isBusy || this.textareaEl.disabled) return false;
+      if (event.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return false;
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return false;
+      if (this.getUserQuestionHistory().length === 0) return false;
+
+      // 單行輸入時 ↑/↓ 沒有文字游標的垂直移動用途，可直接作為歷史導覽。
+      // 多行輸入時只在第一個邏輯行按 ↑、最後一個邏輯行按 ↓ 才切換歷史，避免干擾一般多行編輯。
+      const value = String(this.textareaEl.value || '');
+      if (!value.includes('\n')) return true;
+      const start = Number(this.textareaEl.selectionStart || 0);
+      const end = Number(this.textareaEl.selectionEnd || 0);
+      if (start !== end) return false;
+      if (event.key === 'ArrowUp') return value.lastIndexOf('\n', Math.max(0, start - 1)) < 0;
+      return value.indexOf('\n', start) < 0;
+    }
+
+    navigateQuestionHistory(direction) {
+      if (!this.textareaEl || this.isBusy || this.textareaEl.disabled) return false;
+      const history = this.getUserQuestionHistory();
+      if (!history.length) {
+        this.questionHistoryCursor = -1;
+        this.syncQuestionHistoryControls();
+        return false;
+      }
+
+      let nextIndex = this.questionHistoryCursor;
+      if (direction < 0) {
+        if (nextIndex < 0) nextIndex = history.length - 1;
+        else if (nextIndex > 0) nextIndex -= 1;
+        else { this.syncQuestionHistoryControls(); return false; }
+      } else {
+        if (nextIndex >= 0 && nextIndex < history.length - 1) nextIndex += 1;
+        else { this.syncQuestionHistoryControls(); return false; }
+      }
+
+      this.questionHistoryCursor = nextIndex;
+      this.textareaEl.value = history[nextIndex];
+      this.autoResizeTextarea();
+      this.textareaEl.focus();
+      const caret = this.textareaEl.value.length;
+      if (typeof this.textareaEl.setSelectionRange === 'function') this.textareaEl.setSelectionRange(caret, caret);
+      this.syncQuestionHistoryControls();
+      return true;
+    }
+
     copyUserQuestionToInput(text) {
       if (!this.textareaEl) return;
       if (this.isBusy || this.textareaEl.disabled) {
@@ -2898,9 +3756,11 @@
       }
       const normalizedText = String(text || '').trim();
       if (!normalizedText) return;
+      this.questionHistoryCursor = -1;
       this.textareaEl.value = normalizedText;
       this.autoResizeTextarea();
       this.textareaEl.focus();
+      this.syncQuestionHistoryControls();
       this.setStatus('已帶入提問，可修改後重新送出。', { tone: 'info', duration: 3600 });
     }
 
@@ -2923,7 +3783,7 @@
      * 若尚未建立，會同時建立 visitorId 與後端 session/create。
      */
     /**
-     * 產生目前 Widget 的對話保存 key。
+     * 產生目前 Widget 的單一對話保存 key。
      * 使用 apiBase + siteCode + assistantCode 隔離不同環境、站台與助理，避免跨站台誤還原。
      */
     getConversationPersistenceKey() {
@@ -2941,35 +3801,281 @@
       return this.conversationPersistenceKey;
     }
 
+    getMultiConversationWorkspaceKey() {
+      if (this.multiConversationWorkspaceKey) return this.multiConversationWorkspaceKey;
+      this.multiConversationWorkspaceKey = this.getConversationPersistenceKey().replace(':conversation:', ':conversation-workspace:');
+      return this.multiConversationWorkspaceKey;
+    }
+
+    isConversationPersistenceEnabled() {
+      return this.config && this.config.conversationPersistenceEnabled !== false && Number(this.config.conversationPersistenceHours || 0) > 0;
+    }
+
+    isMultiConversationEnabled() {
+      return !!(this.config && this.config.multiConversationEnabled === true);
+    }
+
+    getConversationPersistenceTtlMs() {
+      return normalizeConversationPersistenceHours(this.config && this.config.conversationPersistenceHours, DEFAULTS.conversationPersistenceHours) * 60 * 60 * 1000;
+    }
+
+    getConversationPersistenceMaxMessages() {
+      return normalizeConversationPersistenceMaxMessages(this.config && this.config.conversationPersistenceMaxMessages, DEFAULTS.conversationPersistenceMaxMessages);
+    }
+
+    getConversationHistoryMaxItems() {
+      return normalizeConversationHistoryMaxItems(this.config && this.config.conversationHistoryMaxItems, DEFAULTS.conversationHistoryMaxItems);
+    }
+
+    isHeaderMoreMenuOpen() {
+      return !!(this.headerMoreMenuEl && !this.headerMoreMenuEl.hidden);
+    }
+
+    setHeaderMoreMenuOpen(open, focusFirst) {
+      if (!this.headerMoreMenuEl || !this.headerMoreBtnEl) return;
+      const shouldOpen = open === true;
+      this.headerMoreMenuEl.hidden = !shouldOpen;
+      this.headerMoreMenuEl.classList.toggle('is-open', shouldOpen);
+      this.headerMoreBtnEl.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (shouldOpen && focusFirst !== false) {
+        global.setTimeout(() => {
+          const first = this.headerMoreMenuEl && this.headerMoreMenuEl.querySelector('button:not([disabled])');
+          if (first && typeof first.focus === 'function') first.focus();
+        }, 0);
+      }
+    }
+
+    toggleHeaderMoreMenu() {
+      this.setHeaderMoreMenuOpen(!this.isHeaderMoreMenuOpen(), true);
+    }
+
+    closeHeaderMoreMenu(restoreFocus) {
+      const wasOpen = this.isHeaderMoreMenuOpen();
+      this.setHeaderMoreMenuOpen(false, false);
+      if (wasOpen && restoreFocus !== false && this.headerMoreBtnEl && typeof this.headerMoreBtnEl.focus === 'function') {
+        this.headerMoreBtnEl.focus();
+      }
+    }
+
+    syncConversationExportButton() {
+      if (!this.exportConversationBtnEl) return;
+      const hasMessages = Array.isArray(this.conversationExportRecords) && this.conversationExportRecords.some((item) => item && item.text);
+      this.exportConversationBtnEl.disabled = !hasMessages || !!this.isBusy;
+      this.exportConversationBtnEl.setAttribute('aria-disabled', this.exportConversationBtnEl.disabled ? 'true' : 'false');
+      this.exportConversationBtnEl.title = hasMessages ? '匯出目前對話' : '目前沒有可匯出的對話內容';
+    }
+
+    getCurrentConversationExportTitle() {
+      if (!this.isMultiConversationEnabled()) return '目前對話';
+      const current = this.multiConversationItems.find((item) => item && item.id === this.activeConversationId);
+      return String((current && current.title) || '目前對話').trim() || '目前對話';
+    }
+
+    formatExportTime(dateValue) {
+      try {
+        return new Intl.DateTimeFormat('zh-TW', {
+          timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).format(dateValue || new Date());
+      } catch (_) {
+        return (dateValue || new Date()).toLocaleString('zh-TW');
+      }
+    }
+
+    buildConversationExportText() {
+      const records = Array.isArray(this.conversationExportRecords) ? this.conversationExportRecords.filter((item) => item && item.text) : [];
+      if (!records.length) return '';
+      const lines = [
+        'AI 助理對話匯出',
+        '================',
+        `匯出時間：${this.formatExportTime(new Date())}`,
+        `對話名稱：${this.getCurrentConversationExportTitle()}`,
+        `站台代碼：${String(this.config.siteCode || '-').trim() || '-'}`,
+        `助理：${String(this.config.title || this.config.assistantCode || 'AI 助理').trim()}`,
+        `助理代碼：${String(this.config.assistantCode || '-').trim() || '-'}`,
+        '',
+        '對話內容',
+        '--------'
+      ];
+      records.forEach((record, index) => {
+        const isUser = String(record.role || '').toLowerCase() === 'user';
+        const label = isUser ? '使用者' : 'AI 助理';
+        const messageTime = this.normalizeMessageTimestamp(record.createdAt);
+        const timeLabel = messageTime ? `｜${this.formatExportTime(new Date(messageTime))}` : '';
+        lines.push('', `[${index + 1}] ${label}${timeLabel}`, String(record.text || '').trim());
+        if (!isUser && record.type === 'assistantDetailed') {
+          const sourceQuestion = String(record.answerSourceQuestion || '').trim();
+          if (sourceQuestion) lines.push(`來源問題：${sourceQuestion}`);
+          const trail = Array.isArray(record.guidedFaqTrail) ? record.guidedFaqTrail.map((item) => String(item || '').trim()).filter(Boolean) : [];
+          if (trail.length) lines.push(`引導路徑：${trail.join(' → ')}`);
+          const guidedOptions = Array.isArray(record.guidedFaqOptions) ? record.guidedFaqOptions.filter((item) => item && item.optionText) : [];
+          if (guidedOptions.length) {
+            lines.push('可選項目：');
+            guidedOptions.forEach((item, optionIndex) => lines.push(`  ${optionIndex + 1}. ${String(item.optionText || '').trim()}`));
+          }
+          const candidates = Array.isArray(record.answerCandidates) ? record.answerCandidates.filter((item) => item && item.question) : [];
+          if (candidates.length) {
+            lines.push('候選問題：');
+            candidates.forEach((item, candidateIndex) => lines.push(`  ${candidateIndex + 1}. ${String(item.question || '').trim()}`));
+          }
+          const references = Array.isArray(record.references) ? record.references.filter(Boolean) : [];
+          if (references.length) {
+            lines.push('引用來源：');
+            references.forEach((ref, refIndex) => {
+              const title = String(ref.sourceTitle || ref.title || '引用來源').trim();
+              const url = String(ref.sourceUrl || ref.url || '').trim();
+              const snippet = String(ref.snippetText || ref.snippet || '').trim();
+              lines.push(`  ${refIndex + 1}. ${title}`);
+              if (url) lines.push(`     網址：${url}`);
+              if (snippet) lines.push(`     摘要：${snippet}`);
+            });
+          }
+        }
+      });
+      lines.push('', '---', '此檔案由網站 AI 助理在使用者瀏覽器中產生，未另外上傳對話內容。');
+      return lines.join('\r\n');
+    }
+
+    exportCurrentConversation() {
+      const content = this.buildConversationExportText();
+      if (!content) {
+        this.setStatus('目前沒有可匯出的對話內容。', { tone: 'info', duration: 3600 });
+        return;
+      }
+      const safePart = (value, fallback) => {
+        const text = String(value || '').trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, '_');
+        return (text || fallback).slice(0, 48);
+      };
+      const now = new Date();
+      const stamp = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0'), String(now.getHours()).padStart(2, '0'), String(now.getMinutes()).padStart(2, '0')].join('');
+      const fileName = `AI助理對話_${safePart(this.getCurrentConversationExportTitle(), '目前對話')}_${stamp}.txt`;
+      try {
+        const blob = new Blob(['\ufeff', content], { type: 'text/plain;charset=utf-8' });
+        const url = global.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        global.setTimeout(() => global.URL.revokeObjectURL(url), 1000);
+        this.setStatus('已匯出目前對話。', { tone: 'success' });
+      } catch (_) {
+        this.setStatus('對話匯出失敗，請確認瀏覽器允許下載檔案。', { tone: 'error', duration: 5000 });
+      }
+    }
+
+    createConversationId() {
+      try {
+        if (global.crypto && typeof global.crypto.randomUUID === 'function') return global.crypto.randomUUID();
+      } catch (_) {}
+      return 'conv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    buildConversationTitle(value) {
+      const normalized = String(value || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!normalized) return '新對話';
+      return normalized.length > 28 ? normalized.slice(0, 28) + '…' : normalized;
+    }
+
+    buildConversationSummary(messages) {
+      if (!Array.isArray(messages)) return '';
+      const latest = [...messages].reverse().find((item) => item && item.text && !isSystemFailureText(item.text));
+      if (!latest) return '';
+      const text = String(latest.text || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+      return text.length > 46 ? text.slice(0, 46) + '…' : text;
+    }
+
+    buildCurrentConversationSnapshot() {
+      const now = Date.now();
+      return {
+        schemaVersion: 4,
+        savedAt: now,
+        expiresAt: now + this.getConversationPersistenceTtlMs(),
+        retentionHours: this.config.conversationPersistenceHours,
+        maxMessages: this.getConversationPersistenceMaxMessages(),
+        sessionId: this.sessionId || null,
+        lastAssistantMessageId: this.lastAssistantMessageId || null,
+        lastUserMessageText: trimPersistenceText(this.lastUserMessageText, 2000),
+        hasConversationStarted: !!this.hasConversationStarted,
+        firstScreenVariant: this.firstScreenVariant || (this.hasConversationStarted ? 'conversation' : 'initial'),
+        suggestionsExpanded: !!this.suggestionsExpanded,
+        activeGuidedFaqOptions: sanitizeGuidedOptionsForPersistence(this.activeGuidedFaqOptions),
+        activeGuidedFaqFlowCode: trimPersistenceText(this.activeGuidedFaqFlowCode, 100),
+        activeGuidedFaqNodeKey: trimPersistenceText(this.activeGuidedFaqNodeKey, 100),
+        activeGuidedFaqRunId: normalizeGuidedFaqRunId(this.activeGuidedFaqRunId),
+        activeGuidedFaqCompleted: this.activeGuidedFaqCompleted === true,
+        activeGuidedFaqTrail: this.sanitizeGuidedFaqTrail(this.activeGuidedFaqTrail),
+        messages: Array.isArray(this.persistedMessages) ? this.persistedMessages.slice(-this.getConversationPersistenceMaxMessages()) : []
+      };
+    }
+
+    buildEmptyConversationRecord(firstScreenVariant = 'reset') {
+      const now = Date.now();
+      return {
+        id: this.createConversationId(),
+        title: '新對話',
+        customTitle: false,
+        summary: '',
+        createdAt: now,
+        updatedAt: now,
+        expiresAt: now + this.getConversationPersistenceTtlMs(),
+        snapshot: {
+          schemaVersion: 4,
+          savedAt: now,
+          expiresAt: now + this.getConversationPersistenceTtlMs(),
+          retentionHours: this.config.conversationPersistenceHours,
+          maxMessages: this.getConversationPersistenceMaxMessages(),
+          sessionId: null,
+          lastAssistantMessageId: null,
+          lastUserMessageText: '',
+          hasConversationStarted: false,
+          firstScreenVariant: firstScreenVariant === 'initial' ? 'initial' : 'reset',
+          suggestionsExpanded: resolveSuggestionsExpanded(this.config.suggestionsMode, false),
+          activeGuidedFaqOptions: [],
+          activeGuidedFaqFlowCode: '',
+          activeGuidedFaqNodeKey: '',
+          activeGuidedFaqRunId: '',
+          activeGuidedFaqCompleted: false,
+          activeGuidedFaqTrail: [],
+          messages: []
+        }
+      };
+    }
+
     addPersistentMessageRecord(record) {
       if (!record || this.isRestoringConversation) return;
       this.persistedMessages.push(record);
-      if (this.persistedMessages.length > CONVERSATION_PERSISTENCE_MAX_MESSAGES) {
-        this.persistedMessages = this.persistedMessages.slice(-CONVERSATION_PERSISTENCE_MAX_MESSAGES);
+      const maxMessages = this.getConversationPersistenceMaxMessages();
+      if (this.persistedMessages.length > maxMessages) {
+        this.persistedMessages = this.persistedMessages.slice(-maxMessages);
+      }
+      if (this.isMultiConversationEnabled() && record.role === 'user') {
+        const current = this.multiConversationItems.find((item) => item.id === this.activeConversationId);
+        if (current && !current.customTitle && (!current.title || current.title === '新對話')) current.title = this.buildConversationTitle(record.text);
       }
     }
 
     persistConversationState() {
       if (this.isRestoringConversation) return;
+      if (this.isMultiConversationEnabled()) {
+        this.persistMultiConversationState();
+        return;
+      }
+      this.persistSingleConversationState();
+    }
+
+    persistSingleConversationState() {
+      if (!this.isConversationPersistenceEnabled()) {
+        this.clearPersistentConversation();
+        return;
+      }
       if (!Array.isArray(this.persistedMessages) || this.persistedMessages.length === 0) return;
-      const now = Date.now();
-      const snapshot = {
-        schemaVersion: 1,
-        savedAt: now,
-        expiresAt: now + CONVERSATION_PERSISTENCE_TTL_MS,
-        sessionId: this.sessionId || null,
-        lastAssistantMessageId: this.lastAssistantMessageId || null,
-        lastUserMessageText: trimPersistenceText(this.lastUserMessageText, 2000),
-        hasConversationStarted: !!this.hasConversationStarted,
-        firstScreenVariant: this.firstScreenVariant || 'conversation',
-        suggestionsExpanded: !!this.suggestionsExpanded,
-        activeGuidedFaqOptions: sanitizeGuidedOptionsForPersistence(this.activeGuidedFaqOptions),
-        messages: this.persistedMessages
-      };
+      const snapshot = this.buildCurrentConversationSnapshot();
       const saved = safeStorageSetItem(this.getConversationPersistenceKey(), JSON.stringify(snapshot));
       if (!saved) {
-        // 若瀏覽器容量不足，退而保存最近 12 則較輕量的訊息，避免整個跨頁保留失效。
-        const compactSnapshot = { ...snapshot, messages: this.persistedMessages.slice(-12) };
+        const compactSnapshot = { ...snapshot, messages: this.persistedMessages.slice(-Math.min(12, this.getConversationPersistenceMaxMessages())) };
         safeStorageSetItem(this.getConversationPersistenceKey(), JSON.stringify(compactSnapshot));
       }
     }
@@ -2979,42 +4085,207 @@
       this.persistedMessages = [];
     }
 
-    restorePersistentConversation() {
+    captureCurrentMultiConversation() {
+      if (!this.activeConversationId) return null;
+      let current = this.multiConversationItems.find((item) => item.id === this.activeConversationId);
+      if (!current) {
+        current = this.buildEmptyConversationRecord();
+        current.id = this.activeConversationId;
+        this.multiConversationItems.push(current);
+      }
+      const now = Date.now();
+      const snapshot = this.buildCurrentConversationSnapshot();
+      current.snapshot = snapshot;
+      current.updatedAt = now;
+      current.expiresAt = snapshot.expiresAt;
+      current.summary = this.buildConversationSummary(snapshot.messages);
+      if (!current.customTitle && (!current.title || current.title === '新對話')) {
+        const firstUser = snapshot.messages.find((item) => item && item.role === 'user' && item.text);
+        current.title = firstUser ? this.buildConversationTitle(firstUser.text) : '新對話';
+      }
+      return current;
+    }
+
+    buildMultiConversationWorkspace() {
+      return {
+        key: this.getMultiConversationWorkspaceKey(),
+        schemaVersion: 1,
+        activeConversationId: this.activeConversationId || '',
+        updatedAt: Date.now(),
+        conversations: this.multiConversationItems.map((item) => cloneForPersistence(item, CONVERSATION_PERSISTENCE_MAX_JSON_CHARS * 2)).filter(Boolean)
+      };
+    }
+
+    persistMultiConversationState() {
+      this.captureCurrentMultiConversation();
+      this.renderConversationList();
+      this.syncRuntimeSummary('multi-conversation-persist');
+      if (!this.isConversationPersistenceEnabled()) return;
+      const workspace = this.buildMultiConversationWorkspace();
+      this.multiConversationSaveQueue = this.multiConversationSaveQueue
+        .catch(() => {})
+        .then(() => writeMultiConversationWorkspace(workspace));
+    }
+
+    async restorePersistentConversation() {
+      if (this.isMultiConversationEnabled()) return await this.restoreMultiConversationWorkspace();
+
+      // 管理者由多對話切回單一對話時，保留最後使用中的對話作為單一對話，不合併其他主題。
+      if (!safeStorageGetItem(this.getConversationPersistenceKey())) {
+        const workspace = await readMultiConversationWorkspace(this.getMultiConversationWorkspaceKey());
+        const active = workspace && Array.isArray(workspace.conversations)
+          ? workspace.conversations.find((item) => item.id === workspace.activeConversationId) || workspace.conversations[0]
+          : null;
+        if (active && active.snapshot && Array.isArray(active.snapshot.messages) && active.snapshot.messages.length) {
+          safeStorageSetItem(this.getConversationPersistenceKey(), JSON.stringify(active.snapshot));
+          await deleteMultiConversationWorkspace(this.getMultiConversationWorkspaceKey());
+        }
+      }
+      return this.restoreSinglePersistentConversation();
+    }
+
+    restoreSinglePersistentConversation() {
       if (!this.messagesEl) return false;
+      if (!this.isConversationPersistenceEnabled()) {
+        this.clearPersistentConversation();
+        return false;
+      }
       const raw = safeStorageGetItem(this.getConversationPersistenceKey());
       if (!raw) return false;
       let snapshot = null;
-      try {
-        snapshot = JSON.parse(raw);
-      } catch (_) {
+      try { snapshot = JSON.parse(raw); } catch (_) {
         this.clearPersistentConversation();
         return false;
       }
-
       const now = Date.now();
-      if (!snapshot || snapshot.schemaVersion !== 1 || !Array.isArray(snapshot.messages) || snapshot.messages.length === 0 || Number(snapshot.expiresAt || 0) <= now) {
+      if (!snapshot || ![1, 2, 3, 4].includes(Number(snapshot.schemaVersion || 0)) || !Array.isArray(snapshot.messages) || snapshot.messages.length === 0 || Number(snapshot.expiresAt || 0) <= now) {
         this.clearPersistentConversation();
         return false;
       }
+      return this.applyConversationSnapshot(snapshot);
+    }
 
+    async restoreMultiConversationWorkspace() {
+      if (!this.messagesEl) return false;
+      let workspace = this.isConversationPersistenceEnabled()
+        ? await readMultiConversationWorkspace(this.getMultiConversationWorkspaceKey())
+        : null;
+      const now = Date.now();
+      let conversations = workspace && Array.isArray(workspace.conversations)
+        ? workspace.conversations.filter((item) => item && item.id && Number(item.expiresAt || item.snapshot?.expiresAt || 0) > now)
+        : [];
+
+      // 第一次啟用多對話時，將既有單一對話轉為第一筆，不清除使用者目前內容。
+      if (!conversations.length) {
+        const legacyRaw = safeStorageGetItem(this.getConversationPersistenceKey());
+        if (legacyRaw) {
+          try {
+            const legacySnapshot = JSON.parse(legacyRaw);
+            if (legacySnapshot && Array.isArray(legacySnapshot.messages) && legacySnapshot.messages.length && Number(legacySnapshot.expiresAt || 0) > now) {
+              const firstUser = legacySnapshot.messages.find((item) => item && item.role === 'user' && item.text);
+              conversations.push({
+                id: this.createConversationId(),
+                title: firstUser ? this.buildConversationTitle(firstUser.text) : '既有對話',
+                summary: this.buildConversationSummary(legacySnapshot.messages),
+                createdAt: Number(legacySnapshot.savedAt || now),
+                updatedAt: Number(legacySnapshot.savedAt || now),
+                expiresAt: Number(legacySnapshot.expiresAt || now + this.getConversationPersistenceTtlMs()),
+                snapshot: { ...legacySnapshot, schemaVersion: 3 }
+              });
+              safeStorageRemoveItem(this.getConversationPersistenceKey());
+            }
+          } catch (_) {}
+        }
+      }
+      if (!conversations.length) conversations.push(this.buildEmptyConversationRecord('initial'));
+
+      this.multiConversationItems = conversations.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      this.activeConversationId = workspace && this.multiConversationItems.some((item) => item.id === workspace.activeConversationId)
+        ? workspace.activeConversationId
+        : this.multiConversationItems[0].id;
+      await this.enforceMultiConversationLimit();
+      const active = this.multiConversationItems.find((item) => item.id === this.activeConversationId) || this.multiConversationItems[0];
+      this.activeConversationId = active.id;
+      const activeSnapshot = active.snapshot || this.buildEmptyConversationRecord('initial').snapshot;
+      const activeMessages = activeSnapshot && Array.isArray(activeSnapshot.messages) ? activeSnapshot.messages : [];
+      // v28.6.19.22.0.0.78：firstScreenVariant 是「本次頁面生命週期」的 UI 事件狀態，不可讓前一次頁面的 reset 快照覆寫首次開場。
+      // 多對話 Workspace 在頁面初始化還原時，只要目前沒有正式訊息，一律以 initial / Welcome 開場。
+      // 同一頁面內按「重新開始」或主動新增 / 切換到 reset 空白對話，仍由既有流程保留 Empty 語意。
+      const initialRestoreSnapshot = activeMessages.length === 0
+        ? { ...activeSnapshot, hasConversationStarted: false, firstScreenVariant: 'initial' }
+        : activeSnapshot;
+      this.applyConversationSnapshot(initialRestoreSnapshot);
+      this.renderConversationList();
+      this.persistMultiConversationState();
+      return !!(active.snapshot && Array.isArray(active.snapshot.messages) && active.snapshot.messages.length);
+    }
+
+    applyConversationSnapshot(snapshot) {
       this.isRestoringConversation = true;
       try {
         this.messagesEl.innerHTML = '';
         this.emptyStateEl = null;
-        this.sessionId = snapshot.sessionId || null;
-        this.lastAssistantMessageId = snapshot.lastAssistantMessageId || null;
-        this.lastUserMessageText = snapshot.lastUserMessageText || '';
-        this.hasConversationStarted = true;
-        this.firstScreenVariant = 'conversation';
-        this.suggestionsExpanded = false;
+        this.sessionId = snapshot && snapshot.sessionId ? snapshot.sessionId : null;
+        this.lastAssistantMessageId = snapshot && snapshot.lastAssistantMessageId ? snapshot.lastAssistantMessageId : null;
+        this.lastUserMessageText = snapshot && snapshot.lastUserMessageText ? snapshot.lastUserMessageText : '';
+        const messages = snapshot && Array.isArray(snapshot.messages) ? snapshot.messages : [];
+        this.hasConversationStarted = messages.length > 0 || !!(snapshot && snapshot.hasConversationStarted);
+        this.firstScreenVariant = this.hasConversationStarted ? 'conversation' : (snapshot && snapshot.firstScreenVariant === 'reset' ? 'reset' : 'initial');
+        this.suggestionsExpanded = resolveSuggestionsExpanded(this.config.suggestionsMode, this.hasConversationStarted);
         this.activeGuidedFaqOptions = [];
+        this.activeGuidedFaqTrail = [];
         this.pendingGuidedFaqAction = '';
+        this.pendingGuidedFaqSelectedText = '';
+        this.pendingGuidedFaqTrailBase = null;
+        this.pendingGuidedFaqFlowCode = '';
+        this.pendingGuidedFaqNodeKey = '';
+        this.pendingGuidedFaqRunId = '';
+        this.activeGuidedFaqFlowCode = '';
+        this.activeGuidedFaqNodeKey = '';
+        this.activeGuidedFaqRunId = '';
+        this.activeGuidedFaqCompleted = false;
         this.pendingAnswerCandidate = null;
 
-        snapshot.messages.forEach((record) => this.restorePersistentMessageRecord(record));
-        const restoredActiveOptions = Array.isArray(snapshot.activeGuidedFaqOptions) && snapshot.activeGuidedFaqOptions.length > 0 ? snapshot.activeGuidedFaqOptions : this.activeGuidedFaqOptions;
-        this.activeGuidedFaqOptions = sanitizeGuidedOptionsForPersistence(restoredActiveOptions);
-        this.persistedMessages = snapshot.messages.slice(-CONVERSATION_PERSISTENCE_MAX_MESSAGES);
+        if (messages.length) {
+          messages.forEach((record) => this.restorePersistentMessageRecord(record));
+          const restoredActiveOptions = Array.isArray(snapshot.activeGuidedFaqOptions) && snapshot.activeGuidedFaqOptions.length > 0 ? snapshot.activeGuidedFaqOptions : this.activeGuidedFaqOptions;
+          this.activeGuidedFaqOptions = sanitizeGuidedOptionsForPersistence(restoredActiveOptions);
+          this.activeGuidedFaqFlowCode = trimPersistenceText(snapshot.activeGuidedFaqFlowCode || this.activeGuidedFaqOptions[0]?.flowCode, 100);
+          this.activeGuidedFaqNodeKey = trimPersistenceText(snapshot.activeGuidedFaqNodeKey || this.activeGuidedFaqOptions[0]?.nodeKey, 100);
+          this.activeGuidedFaqRunId = normalizeGuidedFaqRunId(snapshot.activeGuidedFaqRunId || this.activeGuidedFaqOptions[0]?.runId);
+          this.activeGuidedFaqTrail = this.sanitizeGuidedFaqTrail(snapshot.activeGuidedFaqTrail || this.activeGuidedFaqTrail);
+          const latestAssistantRecord = [...messages].reverse().find((record) => record && record.type === 'assistantDetailed');
+          const latestAssistantIsGuidedFaq = !!(latestAssistantRecord
+            && String(latestAssistantRecord.answerSourceType || latestAssistantRecord.responseMode || latestAssistantRecord.answerMode || '').toUpperCase() === 'GUIDED_FAQ');
+          const inferredGuidedCompleted = !!(latestAssistantIsGuidedFaq
+            && (!Array.isArray(latestAssistantRecord.guidedFaqOptions) || latestAssistantRecord.guidedFaqOptions.length === 0)
+            && (latestAssistantRecord.guidedFaqActive === false
+              || String(latestAssistantRecord.finishReason || '').toUpperCase() === 'GUIDED_FAQ_ANSWER'
+              || String(latestAssistantRecord.modelCompletionStatus || '').toUpperCase() === 'GUIDED_FAQ_COMPLETED'));
+          this.activeGuidedFaqCompleted = snapshot.activeGuidedFaqCompleted === true || inferredGuidedCompleted;
+          if (this.activeGuidedFaqCompleted) {
+            this.getGuidedFaqOptionPanels(this.messagesEl).forEach((panel) => {
+              panel.classList.add('is-superseded');
+              panel.classList.remove('is-history-reselectable', 'is-reselectable');
+              const title = panel.querySelector('.ai-assistant-widget-guided-options-title');
+              if (title) title.textContent = '此引導流程已完成';
+            });
+            this.disableGuidedFaqControls(this.messagesEl, '此引導流程已完成；重新開啟後請重新啟動引導式 FAQ。');
+            this.activeGuidedFaqOptions = [];
+            this.activeGuidedFaqFlowCode = '';
+            this.activeGuidedFaqNodeKey = '';
+            this.activeGuidedFaqRunId = '';
+            this.activeGuidedFaqTrail = [];
+          }
+        } else {
+          this.renderEmptyState();
+        }
+        this.persistedMessages = messages.slice(-this.getConversationPersistenceMaxMessages());
+        this.conversationExportRecords = messages.slice();
+        this.questionHistoryCursor = -1;
+        this.syncQuestionHistoryControls();
+        this.syncConversationExportButton();
+        this.syncGuidedFaqStatusBar();
         this.applySuggestionsState();
         this.updateFirstScreenState();
         this.syncDisclosureLabels(this.messagesEl);
@@ -3022,7 +4293,11 @@
         this.handleMessagesScroll();
         return true;
       } catch (_) {
-        this.clearPersistentConversation();
+        this.persistedMessages = [];
+        this.conversationExportRecords = [];
+        this.questionHistoryCursor = -1;
+        this.syncQuestionHistoryControls();
+        this.syncConversationExportButton();
         this.renderEmptyState();
         this.updateFirstScreenState();
         return false;
@@ -3031,18 +4306,412 @@
       }
     }
 
+    async enforceMultiConversationLimit() {
+      const maxItems = this.getConversationHistoryMaxItems();
+      this.multiConversationItems.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      if (this.multiConversationItems.length <= maxItems) return;
+      const keep = [];
+      const removed = [];
+      this.multiConversationItems.forEach((item) => {
+        if (keep.length < maxItems || item.id === this.activeConversationId) keep.push(item);
+        else removed.push(item);
+      });
+      while (keep.length > maxItems) {
+        const index = keep.findLastIndex ? keep.findLastIndex((item) => item.id !== this.activeConversationId) : (() => {
+          for (let i = keep.length - 1; i >= 0; i -= 1) if (keep[i].id !== this.activeConversationId) return i;
+          return -1;
+        })();
+        if (index < 0) break;
+        removed.push(keep.splice(index, 1)[0]);
+      }
+      this.multiConversationItems = keep;
+      removed.forEach((item) => this.closeSessionQuietly(item && item.snapshot && item.snapshot.sessionId));
+    }
+
+    async closeSessionQuietly(sessionId) {
+      if (!sessionId || !this.config.sessionCloseEndpoint) return;
+      try {
+        await apiFetch(this.config.apiBase, this.config.sessionCloseEndpoint, {
+          method: 'POST',
+          body: JSON.stringify({ sessionId, visitorId: this.getOrCreateVisitorId() })
+        });
+      } catch (_) {}
+    }
+
+    resetCurrentConversationState(firstScreenVariant = 'reset') {
+      this.stopLoadingStages();
+      this.clearPendingAssistant();
+      this.sessionId = null;
+      this.lastAssistantMessageId = null;
+      this.lastUserMessageText = '';
+      this.activeGuidedFaqOptions = [];
+      this.activeGuidedFaqTrail = [];
+      this.pendingGuidedFaqAction = '';
+      this.pendingGuidedFaqSelectedText = '';
+      this.pendingGuidedFaqTrailBase = null;
+      this.pendingGuidedFaqFlowCode = '';
+      this.pendingGuidedFaqNodeKey = '';
+      this.pendingGuidedFaqRunId = '';
+      this.activeGuidedFaqFlowCode = '';
+      this.activeGuidedFaqNodeKey = '';
+      this.activeGuidedFaqRunId = '';
+      this.activeGuidedFaqCompleted = false;
+      this.pendingAnswerCandidate = null;
+      this.persistedMessages = [];
+      this.conversationExportRecords = [];
+      this.questionHistoryCursor = -1;
+      this.syncQuestionHistoryControls();
+      this.hasConversationStarted = false;
+      this.syncConversationExportButton();
+      this.firstScreenVariant = firstScreenVariant;
+      const shouldAnimateEmptyEntrance = this.prepareEmptyEntranceIfNeeded();
+      this.suggestionsExpanded = resolveSuggestionsExpanded(this.config.suggestionsMode, this.hasConversationStarted);
+      this.renderEmptyState();
+      this.syncGuidedFaqStatusBar();
+      this.applySuggestionsState();
+      this.updateFirstScreenState();
+      this.playEmptyEntranceIfNeeded(shouldAnimateEmptyEntrance);
+      this.autoResizeTextarea();
+    }
+
+    async createNewConversation(focusInput = false) {
+      if (!this.isMultiConversationEnabled()) return;
+      if (this.isBusy) {
+        this.setStatus('目前正在處理回答，完成後即可新增對話。', { tone: 'info', duration: 3600 });
+        return;
+      }
+      this.captureCurrentMultiConversation();
+      const record = this.buildEmptyConversationRecord();
+      this.multiConversationItems.unshift(record);
+      this.activeConversationId = record.id;
+      await this.enforceMultiConversationLimit();
+      this.resetCurrentConversationState('reset');
+      this.closeConversationDrawer();
+      await this.ensureSession();
+      this.captureCurrentMultiConversation();
+      this.persistMultiConversationState();
+      this.setStatus('已建立新對話。', { tone: 'success' });
+      if (focusInput && this.textareaEl && !this.textareaEl.disabled) this.textareaEl.focus();
+    }
+
+    async switchConversation(conversationId) {
+      if (!this.isMultiConversationEnabled() || !conversationId || conversationId === this.activeConversationId) {
+        this.closeConversationDrawer();
+        return;
+      }
+      if (this.isBusy) {
+        this.setStatus('目前正在處理回答，完成後即可切換對話。', { tone: 'info', duration: 3600 });
+        return;
+      }
+      this.captureCurrentMultiConversation();
+      const target = this.multiConversationItems.find((item) => item.id === conversationId);
+      if (!target) return;
+      target.updatedAt = Date.now();
+      this.activeConversationId = target.id;
+      this.applyConversationSnapshot(target.snapshot || this.buildEmptyConversationRecord().snapshot);
+      this.closeConversationDrawer();
+      await this.ensureSession();
+      this.captureCurrentMultiConversation();
+      this.persistMultiConversationState();
+      this.setStatus(`已切換至「${target.title || '新對話'}」。`, { tone: 'success' });
+    }
+
+    async renameConversation(conversationId) {
+      if (!this.isMultiConversationEnabled() || !conversationId) return;
+      if (this.isBusy) {
+        this.setStatus('目前正在處理回答，完成後即可重新命名。', { tone: 'info', duration: 3600 });
+        return;
+      }
+      const target = this.multiConversationItems.find((item) => item.id === conversationId);
+      if (!target) return;
+      const nextTitle = await this.showConversationRenameDialog(target.title || '新對話');
+      if (!nextTitle) return;
+      target.title = nextTitle;
+      target.customTitle = true;
+      target.updatedAt = Date.now();
+      this.persistMultiConversationState();
+      this.renderConversationList();
+      this.setStatus(`已將對話重新命名為「${nextTitle}」。`, { tone: 'success' });
+    }
+
+    async deleteConversation(conversationId) {
+      if (!this.isMultiConversationEnabled() || !conversationId) return;
+      if (this.isBusy) {
+        this.setStatus('目前正在處理回答，完成後即可刪除對話。', { tone: 'info', duration: 3600 });
+        return;
+      }
+      const target = this.multiConversationItems.find((item) => item.id === conversationId);
+      if (!target) return;
+      const confirmed = await this.showActionConfirmation(
+        '刪除此對話？',
+        '刪除後，此瀏覽器將不再顯示這段對話，且無法復原。後端紀錄仍依站台保存政策保留。',
+        '確認刪除',
+        true
+      );
+      if (!confirmed) return;
+      await this.closeSessionQuietly(target.snapshot && target.snapshot.sessionId);
+      this.multiConversationItems = this.multiConversationItems.filter((item) => item.id !== conversationId);
+      const deletedActive = this.activeConversationId === conversationId;
+      if (!this.multiConversationItems.length) this.multiConversationItems.push(this.buildEmptyConversationRecord());
+      if (deletedActive) {
+        this.multiConversationItems.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+        const next = this.multiConversationItems[0];
+        this.activeConversationId = next.id;
+        this.applyConversationSnapshot(next.snapshot || this.buildEmptyConversationRecord().snapshot);
+        await this.ensureSession();
+      }
+      this.persistMultiConversationState();
+      this.renderConversationList();
+      this.setStatus('已刪除所選對話。', { tone: 'success' });
+    }
+
+    async clearAllConversations() {
+      if (!this.isMultiConversationEnabled() || this.isBusy) return;
+      const confirmed = await this.showActionConfirmation(
+        '清除所有對話？',
+        '此瀏覽器中的全部前端對話都會移除，且無法復原。後端紀錄仍依站台保存政策保留。',
+        '全部清除',
+        true
+      );
+      if (!confirmed) return;
+      const sessions = this.multiConversationItems.map((item) => item && item.snapshot && item.snapshot.sessionId).filter(Boolean);
+      await Promise.all(sessions.map((sessionId) => this.closeSessionQuietly(sessionId)));
+      const next = this.buildEmptyConversationRecord();
+      this.multiConversationItems = [next];
+      this.activeConversationId = next.id;
+      this.resetCurrentConversationState('reset');
+      await this.ensureSession();
+      this.captureCurrentMultiConversation();
+      this.persistMultiConversationState();
+      this.closeConversationDrawer();
+      this.setStatus('已清除全部前端對話。', { tone: 'success' });
+    }
+
+    normalizeMessageTimestamp(value) {
+      if (value == null || value === '') return null;
+      if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+      if (value instanceof Date && !Number.isNaN(value.getTime())) return value.getTime();
+      const raw = String(value || '').trim();
+      if (!raw) return null;
+      // ASP.NET DateTime 可能帶超過 3 位的小數秒；瀏覽器只需要毫秒精度即可。
+      const normalized = raw.replace(/(\.\d{3})\d+(?=(?:Z|[+-]\d{2}:?\d{2})?$)/, '$1');
+      const parsed = Date.parse(normalized);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    }
+
+    formatMessageTimestamp(timestamp) {
+      const value = this.normalizeMessageTimestamp(timestamp);
+      if (!value) return '';
+      const date = new Date(value);
+      const now = new Date();
+      const sameDay = date.getFullYear() === now.getFullYear()
+        && date.getMonth() === now.getMonth()
+        && date.getDate() === now.getDate();
+      const locale = this.config.languageCode || 'zh-TW';
+      try {
+        const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+        if (sameDay) return time;
+        const dateText = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(date);
+        return `${dateText} ${time}`;
+      } catch (_) {
+        return sameDay
+          ? `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+          : `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+      }
+    }
+
+    appendMessageTimestamp(container, timestamp, role) {
+      const value = this.normalizeMessageTimestamp(timestamp);
+      if (!container || !value) return null;
+      const date = new Date(value);
+      const text = this.formatMessageTimestamp(value);
+      if (!text) return null;
+      const time = createEl('time', `ai-assistant-widget-message-time${role ? ` is-${role}` : ''}`);
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('class', 'ai-assistant-widget-message-time-icon');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.setAttribute('focusable', 'false');
+      const iconPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      iconPath.setAttribute('d', INLINE_ICON_PATHS.clock);
+      iconPath.setAttribute('fill', 'none');
+      iconPath.setAttribute('stroke', 'currentColor');
+      iconPath.setAttribute('stroke-width', '2');
+      iconPath.setAttribute('stroke-linecap', 'round');
+      iconPath.setAttribute('stroke-linejoin', 'round');
+      icon.appendChild(iconPath);
+      time.appendChild(icon);
+      time.appendChild(createEl('span', 'ai-assistant-widget-message-time-text', text));
+      try { time.dateTime = date.toISOString(); } catch (_) {}
+      try {
+        time.title = new Intl.DateTimeFormat(this.config.languageCode || 'zh-TW', {
+          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).format(date);
+      } catch (_) {}
+      time.setAttribute('aria-label', `訊息時間 ${text}`);
+      container.appendChild(time);
+      return time;
+    }
+
+    formatConversationTime(timestamp) {
+      const value = Number(timestamp || 0);
+      if (!value) return '';
+      const seconds = Math.max(0, Math.floor((Date.now() - value) / 1000));
+      if (seconds < 60) return '剛剛';
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) return `${minutes} 分鐘前`;
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return `${hours} 小時前`;
+      const days = Math.floor(hours / 24);
+      if (days < 7) return `${days} 天前`;
+      try { return new Date(value).toLocaleDateString(this.config.languageCode || 'zh-TW'); } catch (_) { return ''; }
+    }
+
+    buildConversationDrawer() {
+      const overlay = createEl('div', 'ai-assistant-widget-conversation-drawer');
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+      const backdrop = createEl('button', 'ai-assistant-widget-conversation-drawer-backdrop', '');
+      backdrop.type = 'button';
+      backdrop.setAttribute('aria-label', '關閉對話清單');
+      backdrop.addEventListener('click', () => this.closeConversationDrawer());
+      const drawer = createEl('section', 'ai-assistant-widget-conversation-drawer-panel');
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.setAttribute('aria-label', '對話清單');
+      const head = createEl('div', 'ai-assistant-widget-conversation-drawer-head');
+      const copy = createEl('div', 'ai-assistant-widget-conversation-drawer-copy');
+      copy.appendChild(createEl('strong', '', '對話清單'));
+      copy.appendChild(createEl('span', '', '同一瀏覽器中的不同主題對話'));
+      const actions = createEl('div', 'ai-assistant-widget-conversation-drawer-actions');
+      const addBtn = createEl('button', 'ai-assistant-widget-conversation-drawer-action is-primary', '');
+      addBtn.type = 'button';
+      setSvgButtonIcon(addBtn, INLINE_ICON_PATHS.plus, '新增對話');
+      addBtn.addEventListener('click', () => this.createNewConversation(true));
+      const closeBtn = createEl('button', 'ai-assistant-widget-conversation-drawer-action', '');
+      closeBtn.type = 'button';
+      setSvgButtonIcon(closeBtn, INLINE_ICON_PATHS.close, '關閉對話清單');
+      closeBtn.addEventListener('click', () => this.closeConversationDrawer());
+      actions.appendChild(addBtn);
+      actions.appendChild(closeBtn);
+      head.appendChild(copy);
+      head.appendChild(actions);
+      const list = createEl('div', 'ai-assistant-widget-conversation-list');
+      list.setAttribute('role', 'list');
+      this.conversationListEl = list;
+      const footer = createEl('div', 'ai-assistant-widget-conversation-drawer-footer');
+      const clearAllBtn = createEl('button', 'ai-assistant-widget-conversation-clear-all', '');
+      clearAllBtn.type = 'button';
+      clearAllBtn.innerHTML = '<svg class="ai-assistant-widget-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+        + '<path d="' + INLINE_ICON_PATHS.trash + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>'
+        + '</svg><span>清除所有對話</span>';
+      clearAllBtn.title = '清除所有對話';
+      clearAllBtn.setAttribute('aria-label', '清除所有對話');
+      clearAllBtn.addEventListener('click', () => this.clearAllConversations());
+      footer.appendChild(clearAllBtn);
+      footer.appendChild(createEl('span', 'ai-assistant-widget-conversation-drawer-note', '僅清除此瀏覽器的前端紀錄'));
+      drawer.appendChild(head);
+      drawer.appendChild(list);
+      drawer.appendChild(footer);
+      overlay.appendChild(backdrop);
+      overlay.appendChild(drawer);
+      this.conversationDrawerEl = overlay;
+      this.renderConversationList();
+      return overlay;
+    }
+
+    renderConversationList() {
+      if (!this.conversationListEl) return;
+      this.conversationListEl.innerHTML = '';
+      const items = [...this.multiConversationItems].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      items.forEach((item) => {
+        const row = createEl('div', 'ai-assistant-widget-conversation-item');
+        row.setAttribute('role', 'listitem');
+        if (item.id === this.activeConversationId) row.classList.add('is-active');
+        const selectBtn = createEl('button', 'ai-assistant-widget-conversation-select', '');
+        selectBtn.type = 'button';
+        selectBtn.setAttribute('aria-current', item.id === this.activeConversationId ? 'true' : 'false');
+        selectBtn.appendChild(createEl('strong', 'ai-assistant-widget-conversation-title', item.title || '新對話'));
+        const meta = createEl('span', 'ai-assistant-widget-conversation-meta');
+        meta.appendChild(createEl('span', '', item.summary || '尚未開始提問'));
+        meta.appendChild(createEl('time', '', this.formatConversationTime(item.updatedAt || item.createdAt)));
+        selectBtn.appendChild(meta);
+        selectBtn.addEventListener('click', () => this.switchConversation(item.id));
+        const itemActions = createEl('div', 'ai-assistant-widget-conversation-item-actions');
+        const renameBtn = createEl('button', 'ai-assistant-widget-conversation-rename', '');
+        renameBtn.type = 'button';
+        setSvgButtonIcon(renameBtn, INLINE_ICON_PATHS.edit, `重新命名「${item.title || '新對話'}」`);
+        renameBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          this.renameConversation(item.id);
+        });
+        const deleteBtn = createEl('button', 'ai-assistant-widget-conversation-delete', '');
+        deleteBtn.type = 'button';
+        setSvgButtonIcon(deleteBtn, INLINE_ICON_PATHS.trash, `刪除「${item.title || '新對話'}」`);
+        deleteBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          this.deleteConversation(item.id);
+        });
+        itemActions.appendChild(renameBtn);
+        itemActions.appendChild(deleteBtn);
+        row.appendChild(selectBtn);
+        row.appendChild(itemActions);
+        this.conversationListEl.appendChild(row);
+      });
+    }
+
+    openConversationDrawer() {
+      if (!this.conversationDrawerEl || this.isBusy) {
+        if (this.isBusy) this.setStatus('目前正在處理回答，完成後即可開啟對話清單。', { tone: 'info', duration: 3600 });
+        return;
+      }
+      this.captureCurrentMultiConversation();
+      this.renderConversationList();
+      this.conversationDrawerLastFocusedEl = document.activeElement;
+      this.conversationDrawerEl.hidden = false;
+      this.conversationDrawerEl.setAttribute('aria-hidden', 'false');
+      this.conversationDrawerEl.classList.add('is-open');
+      if (this.rootEl) this.rootEl.classList.add('is-conversation-drawer-open');
+      if (this.conversationDrawerBtnEl) this.conversationDrawerBtnEl.setAttribute('aria-expanded', 'true');
+      window.setTimeout(() => {
+        const active = this.conversationDrawerEl && this.conversationDrawerEl.querySelector('.ai-assistant-widget-conversation-item.is-active .ai-assistant-widget-conversation-select');
+        const first = active || (this.conversationDrawerEl && this.conversationDrawerEl.querySelector('button'));
+        if (first && typeof first.focus === 'function') first.focus();
+      }, 0);
+    }
+
+    closeConversationDrawer() {
+      if (!this.conversationDrawerEl || this.conversationDrawerEl.hidden) return;
+      this.conversationDrawerEl.classList.remove('is-open');
+      this.conversationDrawerEl.hidden = true;
+      this.conversationDrawerEl.setAttribute('aria-hidden', 'true');
+      if (this.rootEl) this.rootEl.classList.remove('is-conversation-drawer-open');
+      if (this.conversationDrawerBtnEl) this.conversationDrawerBtnEl.setAttribute('aria-expanded', 'false');
+      const focusTarget = this.conversationDrawerLastFocusedEl;
+      this.conversationDrawerLastFocusedEl = null;
+      if (focusTarget && typeof focusTarget.focus === 'function' && this.rootEl && this.rootEl.classList.contains('open')) {
+        window.setTimeout(() => focusTarget.focus(), 0);
+      }
+    }
+
     restorePersistentMessageRecord(record) {
       if (!record || typeof record !== 'object') return;
       if (record.type === 'message') {
-        this.appendMessage(record.role === 'assistant' ? 'assistant' : 'user', record.text || '');
+        this.appendMessage(record.role === 'assistant' ? 'assistant' : 'user', record.text || '', Object.prototype.hasOwnProperty.call(record, 'createdAt') ? record.createdAt : null);
         return;
       }
       if (record.type !== 'assistantDetailed') return;
+      // v28.6.19.22.0.0.150：新快照優先使用平台層 contentType / structuredContent。
+      // 舊 localStorage 記錄沒有這兩個欄位時，才退回既有 n8nResponseType / n8nResponseData。
+      const hasPlatformContentSnapshot = Object.prototype.hasOwnProperty.call(record, 'contentType');
+      const restoredContentType = hasPlatformContentSnapshot ? (record.contentType || 'text') : (record.n8nResponseType || '');
+      const restoredStructuredContent = hasPlatformContentSnapshot ? (record.structuredContent || null) : (record.n8nResponseData || null);
       this.appendAssistantMessage(
         record.assistantMessageId || null,
         record.text || '',
         record.references || [],
         record.modelName || '',
+        record.modelProviderCode || '',
         record.finishReason || '',
         record.answerMode || '',
         record.responsePolicyCode || '',
@@ -3050,7 +4719,7 @@
         record.responseMode || '',
         record.responseModeMatchedBy || '',
         record.responseModeReason || '',
-        !!record.usedOpenAi,
+        !!record.usedModel,
         !!record.usedRetrieval,
         record.retrievalMode || '',
         record.referenceCount || 0,
@@ -3063,36 +4732,41 @@
         record.n8nWorkflowCode || '',
         record.n8nRoute || '',
         record.n8nTraceId || '',
-        record.n8nResponseType || '',
+        restoredContentType,
         record.n8nResponseMode || '',
         record.n8nContractVersion || '',
         record.n8nLatencyMs || null,
         !!record.fallbackApplied,
         record.warnings || [],
-        record.openAiCompletionStatus || '',
-        !!record.openAiWasIncomplete,
-        !!record.openAiContinuationUsed,
-        record.openAiContinuationCount || 0,
+        record.modelCompletionStatus || '',
+        !!record.modelWasIncomplete,
+        !!record.modelContinuationUsed,
+        record.modelContinuationCount || 0,
         record.requestedMaxOutputTokens || 0,
         record.knowledgeRetrievalDiagnosis || null,
         record.runtimePromptTrace || null,
-        record.n8nResponseData || null,
+        restoredStructuredContent,
         record.n8nResponseMeta || null,
         record.guidedFaqOptions || [],
         record.answerSourceType || '',
         record.answerSourceQuestion || '',
         !!record.answerCandidateRequired,
-        record.answerCandidates || []
+        record.answerCandidates || [],
+        record.guidedFaqTrail || [],
+        record.guidedFaqRunId || '',
+        typeof record.guidedFaqActive === 'boolean' ? record.guidedFaqActive : null,
+        Object.prototype.hasOwnProperty.call(record, 'createdAt') ? record.createdAt : null
       );
     }
 
-    buildAssistantPersistenceRecord(assistantMessageId, text, references, modelName, finishReason, answerMode, responsePolicyCode, responsePolicyName, responseMode, responseModeMatchedBy, responseModeReason, usedOpenAi, usedRetrieval, retrievalMode, referenceCount, groundingLevel, groundingLabel, groundingHint, citationSummary, guardReason, usedN8n, n8nWorkflowCode, n8nRoute, n8nTraceId, n8nResponseType, n8nResponseMode, n8nContractVersion, n8nLatencyMs, fallbackApplied, warnings, openAiCompletionStatus, openAiWasIncomplete, openAiContinuationUsed, openAiContinuationCount, requestedMaxOutputTokens, knowledgeRetrievalDiagnosis, runtimePromptTrace, n8nResponseData, n8nResponseMeta, guidedFaqOptions, answerSourceType, answerSourceQuestion, answerCandidateRequired, answerCandidates) {
+    buildAssistantPersistenceRecord(assistantMessageId, text, references, modelName, modelProviderCode, finishReason, answerMode, responsePolicyCode, responsePolicyName, responseMode, responseModeMatchedBy, responseModeReason, usedModel, usedRetrieval, retrievalMode, referenceCount, groundingLevel, groundingLabel, groundingHint, citationSummary, guardReason, usedN8n, n8nWorkflowCode, n8nRoute, n8nTraceId, n8nResponseType, n8nResponseMode, n8nContractVersion, n8nLatencyMs, fallbackApplied, warnings, modelCompletionStatus, modelWasIncomplete, modelContinuationUsed, modelContinuationCount, requestedMaxOutputTokens, knowledgeRetrievalDiagnosis, runtimePromptTrace, n8nResponseData, n8nResponseMeta, guidedFaqOptions, answerSourceType, answerSourceQuestion, answerCandidateRequired, answerCandidates, guidedFaqTrail, guidedFaqRunId, guidedFaqActive) {
       return {
         type: 'assistantDetailed',
         assistantMessageId: assistantMessageId || null,
         text: trimPersistenceText(text, 12000),
         references: sanitizeReferencesForPersistence(references),
         modelName: trimPersistenceText(modelName, 100),
+        modelProviderCode: trimPersistenceText(modelProviderCode, 30),
         finishReason: trimPersistenceText(finishReason, 80),
         answerMode: trimPersistenceText(answerMode, 80),
         responsePolicyCode: trimPersistenceText(responsePolicyCode, 100),
@@ -3100,7 +4774,7 @@
         responseMode: trimPersistenceText(responseMode, 80),
         responseModeMatchedBy: trimPersistenceText(responseModeMatchedBy, 120),
         responseModeReason: trimPersistenceText(responseModeReason, 500),
-        usedOpenAi: !!usedOpenAi,
+        usedModel: !!usedModel,
         usedRetrieval: !!usedRetrieval,
         retrievalMode: trimPersistenceText(retrievalMode, 80),
         referenceCount: Number(referenceCount || 0),
@@ -3113,16 +4787,20 @@
         n8nWorkflowCode: trimPersistenceText(n8nWorkflowCode, 120),
         n8nRoute: trimPersistenceText(n8nRoute, 200),
         n8nTraceId: trimPersistenceText(n8nTraceId, 120),
+        // v28.6.19.22.0.0.150：本機對話快照同步保存平台層通用呈現契約；
+        // n8nResponseType / n8nResponseData 保留作既有相容欄位。
+        contentType: trimPersistenceText(n8nResponseType || 'text', 20) || 'text',
+        structuredContent: cloneForPersistence(n8nResponseData, 80000),
         n8nResponseType: trimPersistenceText(n8nResponseType, 80),
         n8nResponseMode: trimPersistenceText(n8nResponseMode, 80),
         n8nContractVersion: trimPersistenceText(n8nContractVersion, 80),
         n8nLatencyMs: n8nLatencyMs || null,
         fallbackApplied: !!fallbackApplied,
         warnings: Array.isArray(warnings) ? warnings.slice(0, 5).map((item) => trimPersistenceText(item, 300)) : [],
-        openAiCompletionStatus: trimPersistenceText(openAiCompletionStatus, 80),
-        openAiWasIncomplete: !!openAiWasIncomplete,
-        openAiContinuationUsed: !!openAiContinuationUsed,
-        openAiContinuationCount: Number(openAiContinuationCount || 0),
+        modelCompletionStatus: trimPersistenceText(modelCompletionStatus, 80),
+        modelWasIncomplete: !!modelWasIncomplete,
+        modelContinuationUsed: !!modelContinuationUsed,
+        modelContinuationCount: Number(modelContinuationCount || 0),
         requestedMaxOutputTokens: Number(requestedMaxOutputTokens || 0),
         knowledgeRetrievalDiagnosis: cloneForPersistence(knowledgeRetrievalDiagnosis, 60000),
         runtimePromptTrace: cloneForPersistence(runtimePromptTrace, 60000),
@@ -3131,6 +4809,9 @@
         guidedFaqOptions: sanitizeGuidedOptionsForPersistence(guidedFaqOptions),
         answerSourceType: trimPersistenceText(answerSourceType, 80),
         answerSourceQuestion: trimPersistenceText(answerSourceQuestion, 1000),
+        guidedFaqTrail: this.sanitizeGuidedFaqTrail(guidedFaqTrail),
+        guidedFaqRunId: normalizeGuidedFaqRunId(guidedFaqRunId || guidedFaqOptions?.[0]?.runId),
+        guidedFaqActive: typeof guidedFaqActive === 'boolean' ? guidedFaqActive : null,
         answerCandidateRequired: !!answerCandidateRequired,
         answerCandidates: sanitizeAnswerCandidatesForPersistence(answerCandidates)
       };
@@ -3162,19 +4843,373 @@
           visitorId,
           languageCode: this.config.languageCode,
           referrerUrl: this.config.referrerUrl,
-          metadataJson: this.config.metadataJson
+          metadataJson: this.config.metadataJson,
+          guidedFaqNavigationMode: normalizeGuidedFaqNavigationMode(this.config.guidedFaqNavigationMode, DEFAULTS.guidedFaqNavigationMode)
         })
       });
 
       this.sessionId = data.sessionId;
+      if (this.isMultiConversationEnabled()) {
+        this.captureCurrentMultiConversation();
+        this.persistMultiConversationState();
+      }
       return this.sessionId;
     }
 
-    showResetConfirmation() {
+    selectExperienceFeedbackLevel(level) {
+      const normalizedLevel = Number(level);
+      if (!Number.isInteger(normalizedLevel) || normalizedLevel < 1 || normalizedLevel > 5) return;
+      this.experienceFeedbackSelectedLevel = normalizedLevel;
+      (this.experienceFeedbackRatingButtons || []).forEach((button) => {
+        const selected = Number(button.dataset.level) === normalizedLevel;
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+
+    openExperienceFeedbackDialog() {
+      if (!this.experienceFeedbackEl) return;
+      this.experienceFeedbackLastFocusedEl = document.activeElement;
+      this.experienceFeedbackEl.hidden = false;
+      this.experienceFeedbackEl.classList.add('is-visible');
+      if (this.rootEl) this.rootEl.classList.add('is-experience-feedback-open');
+      window.setTimeout(() => {
+        const selected = (this.experienceFeedbackRatingButtons || []).find((button) => button.classList.contains('is-selected'));
+        const target = selected || (this.experienceFeedbackRatingButtons || [])[2] || this.experienceFeedbackEl;
+        if (target && typeof target.focus === 'function') target.focus();
+      }, 0);
+    }
+
+    closeExperienceFeedbackDialog(resetForm = false) {
+      if (!this.experienceFeedbackEl) return;
+      this.experienceFeedbackEl.classList.remove('is-visible');
+      this.experienceFeedbackEl.hidden = true;
+      if (this.rootEl) this.rootEl.classList.remove('is-experience-feedback-open');
+      if (resetForm) {
+        this.experienceFeedbackSelectedLevel = null;
+        (this.experienceFeedbackRatingButtons || []).forEach((button) => {
+          button.classList.remove('is-selected');
+          button.setAttribute('aria-pressed', 'false');
+          button.disabled = false;
+        });
+        if (this.experienceFeedbackTextEl) {
+          this.experienceFeedbackTextEl.value = '';
+          this.experienceFeedbackTextEl.disabled = false;
+        }
+        if (this.experienceFeedbackCountEl) this.experienceFeedbackCountEl.textContent = '0 / 1000';
+        if (this.experienceFeedbackSubmitBtnEl) {
+          this.experienceFeedbackSubmitBtnEl.disabled = false;
+          this.experienceFeedbackSubmitBtnEl.textContent = '送出回饋';
+        }
+      }
+      const focusTarget = this.experienceFeedbackLastFocusedEl;
+      this.experienceFeedbackLastFocusedEl = null;
+      if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus();
+    }
+
+    async submitExperienceFeedback() {
+      const level = Number(this.experienceFeedbackSelectedLevel);
+      if (!Number.isInteger(level) || level < 1 || level > 5) {
+        this.setStatus('請先選擇整體滿意度。', { tone: 'info', duration: 3200 });
+        return;
+      }
+      try {
+        await this.ensureSession();
+      } catch (error) {
+        this.setStatus(error && error.message ? error.message : '目前無法建立回饋工作階段。', { tone: 'error', duration: 4200 });
+        return;
+      }
+      const text = String(this.experienceFeedbackTextEl ? this.experienceFeedbackTextEl.value : '').trim().slice(0, 1000);
+      const messageCount = Array.isArray(this.conversationExportRecords) ? this.conversationExportRecords.length : 0;
+      const loaderDiagnostics = global.AIAssistantWidgetLoaderDiagnostics || null;
+      const widgetVersion = loaderDiagnostics && loaderDiagnostics.effectiveAssetVersion
+        ? String(loaderDiagnostics.effectiveAssetVersion).slice(0, 30)
+        : null;
+      const controls = [this.experienceFeedbackSubmitBtnEl, ...(this.experienceFeedbackRatingButtons || [])].filter(Boolean);
+      controls.forEach((control) => { control.disabled = true; });
+      if (this.experienceFeedbackTextEl) this.experienceFeedbackTextEl.disabled = true;
+      if (this.experienceFeedbackSubmitBtnEl) this.experienceFeedbackSubmitBtnEl.textContent = '送出中…';
+      try {
+        await apiFetch(this.config.apiBase, this.config.experienceFeedbackEndpoint, {
+          method: 'POST',
+          body: JSON.stringify({
+            sessionId: this.sessionId,
+            satisfactionLevel: level,
+            feedbackText: text || null,
+            conversationMessageCount: messageCount,
+            widgetVersion
+          })
+        });
+        this.closeExperienceFeedbackDialog(true);
+        this.setStatus('已收到整體使用體驗回饋，謝謝你的建議。', { tone: 'success', duration: 4200 });
+      } catch (error) {
+        controls.forEach((control) => { control.disabled = false; });
+        if (this.experienceFeedbackTextEl) this.experienceFeedbackTextEl.disabled = false;
+        if (this.experienceFeedbackSubmitBtnEl) this.experienceFeedbackSubmitBtnEl.textContent = '送出回饋';
+        this.setStatus(error && error.message ? error.message : '整體使用體驗回饋送出失敗。', { tone: 'error', duration: 5200 });
+      }
+    }
+
+    getLatestUserQuestionText() {
+      const records = Array.isArray(this.conversationExportRecords) ? this.conversationExportRecords : [];
+      for (let i = records.length - 1; i >= 0; i -= 1) {
+        const item = records[i] || {};
+        const role = String(item.role || item.Role || '').toUpperCase();
+        if (role === 'USER') return String(item.text || item.messageText || item.content || '').trim().slice(0, 2000);
+      }
+      const messageItems = Array.isArray(this.messages) ? this.messages : [];
+      for (let i = messageItems.length - 1; i >= 0; i -= 1) {
+        const item = messageItems[i] || {};
+        const role = String(item.role || '').toUpperCase();
+        if (role === 'USER') return String(item.text || item.content || '').trim().slice(0, 2000);
+      }
+      return '';
+    }
+
+    setSupportEscalationDialogStatus(message, tone = 'info') {
+      if (this.supportInlineStatusEl) {
+        this.supportInlineStatusEl.textContent = String(message || '');
+        this.supportInlineStatusEl.hidden = !message;
+        this.supportInlineStatusEl.dataset.tone = String(tone || 'info');
+      }
+      if (message) this.setStatus(String(message), { tone, duration: tone === 'error' ? 5200 : 3600 });
+    }
+
+    getVisitorIdentityToken() {
+      const key = `ai-assistant-widget-visitor-${String(this.config.siteCode || 'default')}`;
+      try {
+        let value = global.localStorage?.getItem(key);
+        if (!value) {
+          const bytes = new Uint8Array(24);
+          const cryptoObj = global.crypto || global.msCrypto;
+          if (cryptoObj?.getRandomValues) {
+            cryptoObj.getRandomValues(bytes);
+            value = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+          } else {
+            value = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+          }
+          global.localStorage?.setItem(key, value);
+        }
+        return value || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    renderLineContinuationPanel(lineContinuation, caseNo) {
+      if (!this.supportLineContinuationEl || !lineContinuation) return;
+      const bindingUrl = String(lineContinuation.bindingUrl || '');
+      const addFriendUrl = String(lineContinuation.addFriendUrl || '');
+      const bindingQrCodeDataUrl = String(lineContinuation.bindingQrCodeDataUrl || '');
+      const addFriendQrCodeUrl = String(lineContinuation.qrCodeUrl || '');
+      const manualCode = String(lineContinuation.manualBindingCode || '');
+      const status = String(lineContinuation.status || '').toUpperCase();
+      const chatStartUrl = String(lineContinuation.chatStartUrl || '');
+      const chatStartQrCodeDataUrl = String(lineContinuation.chatStartQrCodeDataUrl || '');
+      const chatStartMessage = String(lineContinuation.chatStartMessage || (caseNo ? `開始客服案件 ${caseNo}` : '開始客服案件'));
+      const officialName = String(lineContinuation.officialAccountName || this.config.lineOfficialAccountName || 'LINE 官方帳號');
+      const basicId = String(lineContinuation.officialAccountBasicId || this.config.lineOfficialAccountBasicId || '');
+      const safe = value => String(value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      this.supportLineContinuationEl.hidden = false;
+      if (status === 'BOUND' && chatStartUrl) {
+        const ua = String(global.navigator?.userAgent || '');
+        const uaMobile = global.navigator?.userAgentData && typeof global.navigator.userAgentData.mobile === 'boolean'
+          ? global.navigator.userAgentData.mobile
+          : /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (global.navigator?.platform === 'MacIntel' && Number(global.navigator?.maxTouchPoints || 0) > 1);
+        const deviceHint = uaMobile
+          ? '目前為手機環境，請直接開啟 LINE 客服聊天室；案件啟動訊息會先預填，請再按「送出」。'
+          : '目前為桌機環境。LINE 官方聊天室 URL Scheme 不支援 LINE PC，請使用手機 LINE 掃描下方 QR Code。';
+        this.supportLineContinuationEl.innerHTML = `
+          <div class="ai-assistant-widget-line-continuation-head">
+            <strong>LINE 已綁定，請啟動客服聊天</strong>
+            <span>${safe(caseNo ? `案件編號：${caseNo}` : '客服案件已建立')}</span>
+          </div>
+          <p>系統已沿用先前的 LINE 身分綁定，案件確認也已傳送。請完成最後一步，讓人工客服聊天正式開始。</p>
+          <div class="ai-assistant-widget-line-account">${safe(officialName)}${basicId ? `｜${safe(basicId)}` : ''}</div>
+          <div class="ai-assistant-widget-line-chat-start"><span>預填案件啟動訊息</span><strong>${safe(chatStartMessage)}</strong><small>LINE 只會預填訊息，不會代替您送出。</small></div>
+          <p class="ai-assistant-widget-line-device-hint">${safe(deviceHint)}</p>
+          ${!uaMobile && chatStartQrCodeDataUrl ? `<div class="ai-assistant-widget-line-chat-qr-wrap"><span>客服聊天室 QR Code</span><img class="ai-assistant-widget-line-qr is-chat-start" src="${safe(chatStartQrCodeDataUrl)}" alt="使用手機 LINE 掃描後開啟本案件客服聊天室" /><small>此 QR Code 只用來開啟官方帳號聊天室並預填本案件啟動訊息，不是 LINE 身分綁定 QR。</small></div>` : ''}
+          <div class="ai-assistant-widget-line-actions">
+            ${uaMobile ? `<a class="ai-assistant-widget-support-btn is-submit" href="${safe(chatStartUrl)}">開啟 LINE 客服聊天室</a>` : ''}
+            <button type="button" class="ai-assistant-widget-support-btn is-cancel" data-copy-line-chat-message>複製案件啟動訊息</button>
+          </div>
+        `;
+        const copyBtn = this.supportLineContinuationEl.querySelector('[data-copy-line-chat-message]');
+        copyBtn?.addEventListener('click', async () => {
+          let copied = false;
+          try {
+            if (global.navigator?.clipboard && global.isSecureContext) { await global.navigator.clipboard.writeText(chatStartMessage); copied = true; }
+          } catch (_) {}
+          if (!copied) {
+            try {
+              const area = document.createElement('textarea'); area.value = chatStartMessage; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); copied = document.execCommand('copy'); area.remove();
+            } catch (_) {}
+          }
+          copyBtn.textContent = copied ? '已複製案件啟動訊息' : '複製失敗，請手動選取';
+          global.setTimeout(() => { copyBtn.textContent = '複製案件啟動訊息'; }, 1800);
+        });
+        return;
+      }
+      this.supportLineContinuationEl.innerHTML = `
+        <div class="ai-assistant-widget-line-continuation-head">
+          <strong>請加入 LINE 繼續處理</strong>
+          <span>${safe(caseNo ? `案件編號：${caseNo}` : '客服案件已建立')}</span>
+        </div>
+        <p>客服案件已保留在後台。請用手機掃描下方「案件專屬 LINE 綁定 QR Code」，或直接按「開啟 LINE 完成綁定」。掃描後會進入 LIFF 身分驗證；綁定完成後，系統會再引導您開啟客服聊天室並送出案件啟動訊息。</p>
+        ${bindingQrCodeDataUrl ? `<div class="ai-assistant-widget-line-binding-qr-wrap"><span class="ai-assistant-widget-line-binding-qr-label">案件專屬 LINE 綁定 QR Code</span><img class="ai-assistant-widget-line-qr" src="${safe(bindingQrCodeDataUrl)}" alt="掃描後完成 LINE 身分綁定" /><small>此 QR Code 只適用本次案件，逾時即失效。</small></div>` : ''}
+        <div class="ai-assistant-widget-line-account">${safe(officialName)}${basicId ? `｜${safe(basicId)}` : ''}</div>
+        <div class="ai-assistant-widget-line-actions">
+          ${bindingUrl ? `<a class="ai-assistant-widget-support-btn is-submit" href="${safe(bindingUrl)}" target="_blank" rel="noopener noreferrer">開啟 LINE 完成綁定</a>` : ''}
+          ${addFriendUrl ? `<a class="ai-assistant-widget-support-btn is-cancel" href="${safe(addFriendUrl)}" target="_blank" rel="noopener noreferrer">僅加入 LINE 官方帳號</a>` : ''}
+        </div>
+        ${addFriendQrCodeUrl ? `<details class="ai-assistant-widget-line-fallback"><summary>加入好友備援方式</summary><img class="ai-assistant-widget-line-qr is-fallback" src="${safe(addFriendQrCodeUrl)}" alt="加入 ${safe(officialName)} 的官方帳號 QR Code" /><p>此 QR Code 只會加入官方帳號，不會自動綁定案件；若使用此方式，請再傳送下方驗證碼。</p></details>` : ''}
+        ${manualCode ? `<div class="ai-assistant-widget-line-manual"><span>無法使用 LIFF 自動綁定時，可先加入官方帳號，再在 LINE 傳送驗證碼：</span><strong>${safe(manualCode)}</strong></div>` : ''}
+      `;
+    }
+
+    syncSupportContactFields() {
+      const method = String(this.supportContactMethodEl?.value || 'NONE').toUpperCase();
+      if (this.supportContactEmailEl) this.supportContactEmailEl.required = method === 'EMAIL';
+      if (this.supportContactPhoneEl) this.supportContactPhoneEl.required = method === 'PHONE';
+    }
+
+    openSupportEscalationDialog() {
+      if (!this.supportEscalationEl) return;
+      this.supportEscalationLastFocusedEl = document.activeElement;
+      if (this.supportQuestionEl && !this.supportQuestionEl.value.trim()) {
+        this.supportQuestionEl.value = this.getLatestUserQuestionText();
+      }
+      if (this.supportSubmitBtnEl) { this.supportSubmitBtnEl.disabled = false; this.supportSubmitBtnEl.textContent = '送出客服案件'; }
+      if (this.supportLineContinuationEl) { this.supportLineContinuationEl.hidden = true; this.supportLineContinuationEl.innerHTML = ''; }
+      this.setSupportEscalationDialogStatus('');
+      this.syncSupportContactFields();
+      this.supportEscalationEl.hidden = false;
+      this.supportEscalationEl.classList.add('is-visible');
+      if (this.rootEl) this.rootEl.classList.add('is-support-dialog-open');
+      global.setTimeout(() => { (this.supportQuestionEl || this.supportEscalationEl)?.focus?.(); }, 20);
+    }
+
+    closeSupportEscalationDialog(success = false) {
+      if (!this.supportEscalationEl) return;
+      this.supportEscalationEl.classList.remove('is-visible');
+      this.supportEscalationEl.hidden = true;
+      if (this.rootEl) this.rootEl.classList.remove('is-support-dialog-open');
+      if (success) {
+        [this.supportQuestionEl, this.supportContactNameEl, this.supportContactEmailEl, this.supportContactPhoneEl].forEach(el => { if (el) el.value = ''; });
+        if (this.supportContactMethodEl) this.supportContactMethodEl.value = 'NONE';
+        if (this.supportPrivacyConsentEl) this.supportPrivacyConsentEl.checked = false;
+      }
+      const focusTarget = this.supportEscalationLastFocusedEl;
+      this.supportEscalationLastFocusedEl = null;
+      if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus();
+    }
+
+    async generateSupportEscalationSummary() {
+      if (!this.supportQuestionEl || !this.supportSummaryBtnEl) return;
+      try {
+        await this.ensureSession();
+      } catch (error) {
+        this.setSupportEscalationDialogStatus(error?.message || '目前無法建立 AI 整理所需的對話工作階段。', 'error');
+        return;
+      }
+      this.supportSummaryBtnEl.disabled = true;
+      this.supportSummaryBtnEl.textContent = 'AI 整理中…';
+      this.supportQuestionEl.setAttribute('aria-busy', 'true');
+      this.setSupportEscalationDialogStatus('正在使用 AI 整理目前對話重點；完成後仍可自行修改。', 'info');
+      try {
+        const result = await apiFetch(this.config.apiBase, this.config.supportEscalationSummaryEndpoint || '/api/widget/support-escalations/summary', {
+          method: 'POST',
+          body: JSON.stringify({ sessionId: this.sessionId })
+        });
+        const summary = String(result?.summary || result?.Summary || '').trim().slice(0, 2000);
+        if (!summary) throw new Error('AI 沒有產生可用摘要。');
+        this.supportQuestionEl.value = summary;
+        this.supportQuestionEl.dispatchEvent(new Event('input', { bubbles: true }));
+        this.setSupportEscalationDialogStatus(`AI 已整理 ${Number(result?.sourceMessageCount || result?.SourceMessageCount || 0)} 則對話；請確認內容後再送出客服案件。`, 'success');
+        this.supportQuestionEl.focus?.();
+      } catch (error) {
+        this.setSupportEscalationDialogStatus(error?.message || 'AI 整理目前暫時無法完成；您仍可使用原本預填內容直接轉交客服。', 'error');
+      } finally {
+        this.supportSummaryBtnEl.disabled = false;
+        this.supportSummaryBtnEl.textContent = 'AI 整理目前對話';
+        this.supportQuestionEl.removeAttribute('aria-busy');
+      }
+    }
+
+    async submitSupportEscalation() {
+      const question = String(this.supportQuestionEl?.value || '').trim();
+      const method = String(this.supportContactMethodEl?.value || 'NONE').toUpperCase();
+      const contactEmail = String(this.supportContactEmailEl?.value || '').trim();
+      const contactPhone = String(this.supportContactPhoneEl?.value || '').trim();
+      if (question.length < 2) { this.setSupportEscalationDialogStatus('請先填寫要轉交客服的問題摘要。', 'error'); this.supportQuestionEl?.focus?.(); return; }
+      if (!this.supportPrivacyConsentEl?.checked) { this.setSupportEscalationDialogStatus('請先同意轉交客服與個人資料使用說明。', 'error'); this.supportPrivacyConsentEl?.focus?.(); return; }
+      if (method === 'EMAIL' && !contactEmail) { this.setSupportEscalationDialogStatus('選擇 Email 回覆時，請填寫 Email。', 'error'); this.supportContactEmailEl?.focus?.(); return; }
+      if (method === 'PHONE' && !contactPhone) { this.setSupportEscalationDialogStatus('選擇電話回覆時，請填寫電話。', 'error'); this.supportContactPhoneEl?.focus?.(); return; }
+      try { await this.ensureSession(); } catch (error) { this.setSupportEscalationDialogStatus(error?.message || '目前無法建立客服案件工作階段。', 'error'); return; }
+      const messageCount = Array.isArray(this.conversationExportRecords) ? this.conversationExportRecords.length : 0;
+      const loaderDiagnostics = global.AIAssistantWidgetLoaderDiagnostics || null;
+      const widgetVersion = loaderDiagnostics && loaderDiagnostics.effectiveAssetVersion ? String(loaderDiagnostics.effectiveAssetVersion).slice(0, 30) : null;
+      if (this.supportSubmitBtnEl) { this.supportSubmitBtnEl.disabled = true; this.supportSubmitBtnEl.textContent = '送出中…'; }
+      this.setSupportEscalationDialogStatus('正在建立客服案件並通知客服…', 'info');
+      try {
+        const result = await apiFetch(this.config.apiBase, this.config.supportEscalationEndpoint, {
+          method: 'POST',
+          body: JSON.stringify({
+            sessionId: this.sessionId,
+            questionSummary: question,
+            contactName: String(this.supportContactNameEl?.value || '').trim() || null,
+            contactEmail: contactEmail || null,
+            contactPhone: contactPhone || null,
+            preferredContactMethod: method,
+            privacyConsent: true,
+            conversationMessageCount: messageCount,
+            widgetVersion,
+            visitorIdentityToken: this.getVisitorIdentityToken()
+          })
+        });
+        const lineContinuation = result?.lineContinuation || null;
+        const caseText = result?.caseNo ? `，案件編號：${result.caseNo}` : '';
+        const notificationStatus = String(result?.notificationStatus || '').toUpperCase();
+        let successMessage = `客服案件已建立${caseText}。`;
+        if (notificationStatus === 'SENT') successMessage += ' LINE 客服通知已送出。';
+        else if (notificationStatus === 'FAILED') successMessage += ' LINE 通知失敗，但案件已保留，客服可在後台查看並重送。';
+        else if (notificationStatus === 'SKIPPED') successMessage += ' 此站台目前未啟用 LINE 客服通知。';
+        else if (notificationStatus === 'PENDING') successMessage += ' LINE 客服通知處理中。';
+        const lineStatus = String(lineContinuation?.status || '').toUpperCase();
+        if (lineStatus === 'WAITING') {
+          this.renderLineContinuationPanel(lineContinuation, result?.caseNo || '');
+          if (this.supportSubmitBtnEl) { this.supportSubmitBtnEl.disabled = true; this.supportSubmitBtnEl.textContent = '案件已建立'; }
+          this.setSupportEscalationDialogStatus('案件已建立，請依下方說明加入 LINE 並完成綁定。', 'success');
+          this.setStatus(successMessage + ' 請完成 LINE 綁定以便後續接續處理。', { tone: 'success', duration: 7200 });
+        } else if (lineStatus === 'BOUND' && lineContinuation?.chatStartUrl) {
+          this.renderLineContinuationPanel(lineContinuation, result?.caseNo || '');
+          if (this.supportSubmitBtnEl) { this.supportSubmitBtnEl.disabled = true; this.supportSubmitBtnEl.textContent = '案件已建立'; }
+          this.setSupportEscalationDialogStatus('案件已建立並沿用既有 LINE 綁定。請完成最後一步：開啟 LINE 客服聊天室並送出案件啟動訊息。', 'success');
+          this.setStatus(successMessage + ' LINE 已綁定，請開啟客服聊天室並送出案件啟動訊息。', { tone: 'success', duration: 7200 });
+        } else {
+          this.closeSupportEscalationDialog(true);
+          this.setStatus(successMessage, { tone: notificationStatus === 'FAILED' ? 'warning' : 'success', duration: 7200 });
+        }
+      } catch (error) {
+        if (this.supportSubmitBtnEl) { this.supportSubmitBtnEl.disabled = false; this.supportSubmitBtnEl.textContent = '送出客服案件'; }
+        this.setSupportEscalationDialogStatus(error?.message || '客服案件建立失敗。', 'error');
+      }
+    }
+
+    showActionConfirmation(title, description, confirmLabel = '確定', danger = false) {
+      const fallbackMessage = `${String(title || '確認操作')}\n${String(description || '')}`.trim();
       if (!this.resetConfirmEl) {
-        return Promise.resolve(global.confirm ? global.confirm('確定要重新開始對話？\n重新開始後，畫面上的目前對話會清空，並建立新的對話。') : false);
+        return Promise.resolve(global.confirm ? global.confirm(fallbackMessage) : false);
       }
       if (this.resetConfirmResolve) return Promise.resolve(false);
+      this.resetConfirmMode = 'confirm';
+      if (this.resetConfirmInputEl) { this.resetConfirmInputEl.hidden = true; this.resetConfirmInputEl.value = ''; }
+      if (this.resetConfirmTitleEl) this.resetConfirmTitleEl.textContent = String(title || '確認操作');
+      if (this.resetConfirmDescEl) this.resetConfirmDescEl.textContent = String(description || '');
+      if (this.resetConfirmOkBtnEl) {
+        this.resetConfirmOkBtnEl.textContent = String(confirmLabel || '確定');
+        this.resetConfirmOkBtnEl.classList.toggle('is-danger', !!danger);
+      }
       this.resetConfirmLastFocusedEl = document.activeElement;
       this.resetConfirmEl.hidden = false;
       this.resetConfirmEl.classList.add('is-visible');
@@ -3189,20 +5224,68 @@
       });
     }
 
+    showConversationRenameDialog(currentTitle) {
+      if (!this.resetConfirmEl) {
+        const value = global.prompt ? global.prompt('重新命名對話', String(currentTitle || '新對話')) : null;
+        return Promise.resolve(value == null ? null : String(value).replace(/\s+/g, ' ').trim().slice(0, 40));
+      }
+      if (this.resetConfirmResolve) return Promise.resolve(null);
+      this.resetConfirmMode = 'rename';
+      if (this.resetConfirmTitleEl) this.resetConfirmTitleEl.textContent = '重新命名對話';
+      if (this.resetConfirmDescEl) this.resetConfirmDescEl.textContent = '輸入容易辨識的對話名稱，最多 40 個字。';
+      if (this.resetConfirmInputEl) {
+        this.resetConfirmInputEl.hidden = false;
+        this.resetConfirmInputEl.value = String(currentTitle || '新對話').slice(0, 40);
+      }
+      if (this.resetConfirmOkBtnEl) {
+        this.resetConfirmOkBtnEl.textContent = '儲存';
+        this.resetConfirmOkBtnEl.classList.remove('is-danger');
+      }
+      this.resetConfirmLastFocusedEl = document.activeElement;
+      this.resetConfirmEl.hidden = false;
+      this.resetConfirmEl.classList.add('is-visible');
+      if (this.rootEl) this.rootEl.classList.add('is-reset-confirm-open');
+      return new Promise((resolve) => {
+        this.resetConfirmResolve = resolve;
+        window.setTimeout(() => {
+          if (this.resetConfirmInputEl) { this.resetConfirmInputEl.focus(); this.resetConfirmInputEl.select(); }
+        }, 0);
+      });
+    }
+
+    showResetConfirmation() {
+      const description = this.isMultiConversationEnabled()
+        ? '重新開始後，目前所選對話的內容會清空並建立新的工作階段；其他對話不受影響。'
+        : '重新開始後，畫面上的目前對話會清空，並建立新的工作階段。';
+      return this.showActionConfirmation(
+        '確定要重新開始對話？',
+        description,
+        '確定',
+        false
+      );
+    }
+
     closeResetConfirmation(confirmed) {
+      const resolvedMode = this.resetConfirmMode;
       const resolver = this.resetConfirmResolve;
       this.resetConfirmResolve = null;
       if (this.resetConfirmEl) {
         this.resetConfirmEl.classList.remove('is-visible');
         this.resetConfirmEl.hidden = true;
       }
+      if (this.resetConfirmOkBtnEl) {
+        this.resetConfirmOkBtnEl.classList.remove('is-danger');
+        this.resetConfirmOkBtnEl.textContent = '確定';
+      }
+      if (this.resetConfirmInputEl) { this.resetConfirmInputEl.hidden = true; this.resetConfirmInputEl.value = ''; }
+      this.resetConfirmMode = 'confirm';
       if (this.rootEl) this.rootEl.classList.remove('is-reset-confirm-open');
       const focusTarget = this.resetConfirmLastFocusedEl;
       this.resetConfirmLastFocusedEl = null;
       if (!confirmed && focusTarget && typeof focusTarget.focus === 'function') {
         window.setTimeout(() => focusTarget.focus(), 0);
       }
-      if (resolver) resolver(!!confirmed);
+      if (resolver) resolver(resolvedMode === 'rename' ? (typeof confirmed === 'string' ? confirmed : null) : !!confirmed);
     }
 
     async confirmResetConversation() {
@@ -3226,26 +5309,72 @@
 
     async performResetConversation() {
       this.closeResetConfirmation(false);
+      const previousSessionId = this.sessionId;
+
+      if (this.isMultiConversationEnabled()) {
+        // 多對話模式的「重新開始」只重設目前所選對話，不新增清單項目，也不影響其他主題。
+        let current = this.multiConversationItems.find((item) => item.id === this.activeConversationId);
+        if (!current) {
+          current = this.buildEmptyConversationRecord();
+          this.activeConversationId = current.id;
+          this.multiConversationItems.unshift(current);
+        }
+        const replacement = this.buildEmptyConversationRecord();
+        const preservedManualTitle = current.customTitle ? String(current.title || '').trim() : '';
+        current.title = preservedManualTitle || replacement.title;
+        current.customTitle = !!preservedManualTitle;
+        current.summary = replacement.summary;
+        current.createdAt = replacement.createdAt;
+        current.updatedAt = replacement.updatedAt;
+        current.expiresAt = replacement.expiresAt;
+        current.snapshot = replacement.snapshot;
+
+        await this.closeSessionQuietly(previousSessionId);
+        this.resetCurrentConversationState('reset');
+        await this.ensureSession();
+        this.captureCurrentMultiConversation();
+        this.persistMultiConversationState();
+        this.closeConversationDrawer();
+        this.setStatus('已重新開始目前對話。', { tone: 'success' });
+        return;
+      }
+
+      await this.closeSessionQuietly(previousSessionId);
       this.stopLoadingStages();
       this.clearPendingAssistant();
       this.clearPersistentConversation();
+      this.conversationExportRecords = [];
+      this.questionHistoryCursor = -1;
+      this.syncQuestionHistoryControls();
+      this.syncConversationExportButton();
       this.sessionId = null;
       this.lastAssistantMessageId = null;
       this.lastUserMessageText = '';
       this.activeGuidedFaqOptions = [];
+      this.activeGuidedFaqTrail = [];
       this.pendingGuidedFaqAction = '';
+      this.pendingGuidedFaqSelectedText = '';
+      this.pendingGuidedFaqTrailBase = null;
+      this.pendingGuidedFaqFlowCode = '';
+      this.pendingGuidedFaqNodeKey = '';
+      this.pendingGuidedFaqRunId = '';
+      this.activeGuidedFaqFlowCode = '';
+      this.activeGuidedFaqNodeKey = '';
+      this.activeGuidedFaqRunId = '';
+      this.activeGuidedFaqCompleted = false;
       this.pendingAnswerCandidate = null;
       this.hasConversationStarted = false;
       this.firstScreenVariant = 'reset';
       const shouldAnimateEmptyEntrance = this.prepareEmptyEntranceIfNeeded();
-      this.suggestionsExpanded = this.config.suggestionsMode === 'collapsed' ? false : true;
+      this.suggestionsExpanded = resolveSuggestionsExpanded(this.config.suggestionsMode, this.hasConversationStarted);
       this.renderEmptyState();
+      this.syncGuidedFaqStatusBar();
       this.applySuggestionsState();
       this.updateFirstScreenState();
       this.playEmptyEntranceIfNeeded(shouldAnimateEmptyEntrance);
       this.autoResizeTextarea();
-      this.setStatus('已重新建立新對話。', { tone: 'success' });
       await this.ensureSession();
+      this.setStatus('已重新建立新對話。', { tone: 'success' });
     }
 
     /**
@@ -3264,6 +5393,10 @@
       }
       if (this.pendingGuidedFaqAction) {
         payload.guidedFaqAction = this.pendingGuidedFaqAction;
+        if (this.pendingGuidedFaqFlowCode) payload.guidedFaqFlowCode = this.pendingGuidedFaqFlowCode;
+        if (this.pendingGuidedFaqNodeKey) payload.guidedFaqNodeKey = this.pendingGuidedFaqNodeKey;
+        if (this.pendingGuidedFaqRunId) payload.guidedFaqRunId = this.pendingGuidedFaqRunId;
+        payload.guidedFaqNavigationMode = normalizeGuidedFaqNavigationMode(this.config.guidedFaqNavigationMode, DEFAULTS.guidedFaqNavigationMode);
       }
       if (this.pendingAnswerCandidate) {
         payload.answerCandidateAction = 'Select';
@@ -3295,18 +5428,33 @@
         await this.ensureSession();
         this.hasConversationStarted = true;
         this.firstScreenVariant = 'conversation';
-        this.suggestionsExpanded = false;
+        // v28.6.19.20.29.1.0.9：第一則對話開始後，auto 模式預設收合快速提問；
+        // expanded / collapsed / hidden 仍由後台明確設定決定。
+        this.suggestionsExpanded = resolveSuggestionsExpanded(this.config.suggestionsMode, true);
         this.applySuggestionsState();
         this.updateFirstScreenState();
         this.appendMessage('user', messageText);
+        this.questionHistoryCursor = -1;
         this.textareaEl.value = '';
         this.autoResizeTextarea();
+        this.syncQuestionHistoryControls();
         this.showPendingAssistant();
 
-        const data = await apiFetch(this.config.apiBase, this.config.sendEndpoint, {
+        const sendRequest = () => apiFetch(this.config.apiBase, this.config.sendEndpoint, {
           method: 'POST',
           body: JSON.stringify(this.buildSendMessagePayload(messageText))
         });
+        let data;
+        try {
+          data = await sendRequest();
+        } catch (error) {
+          if (!isRecoverableWidgetSessionError(error)) throw error;
+          // 前端仍保留歷史訊息，但後端 Session 可能已逾期、關閉或被維運清理；建立新 Session 後重送一次。
+          this.sessionId = null;
+          await this.ensureSession();
+          data = await sendRequest();
+          this.setStatus('原工作階段已失效，已建立新的工作階段並繼續提問。', { tone: 'info', duration: 5200 });
+        }
 
         this.stopLoadingStages();
         this.clearPendingAssistant();
@@ -3319,8 +5467,22 @@
           this.rootEl.dataset.runtimeLastRoute = String(data.n8nRoute || '');
           this.rootEl.dataset.runtimeLastUsedN8n = String(!!data.usedN8n);
         }
-        this.appendAssistantMessage(data.assistantMessageId, data.assistantMessageText, data.references || [], data.modelName, data.finishReason, data.answerMode, data.responsePolicyCode || '', data.responsePolicyName || '', data.responseMode || '', data.responseModeMatchedBy || '', data.responseModeReason || '', data.usedOpenAi, data.usedRetrieval, data.retrievalMode, data.referenceCount, data.knowledgeGroundingLevel, data.knowledgeGroundingLabel, data.knowledgeGroundingHint, data.citationSummary, data.guardReason, !!data.usedN8n, data.n8nWorkflowCode || '', data.n8nRoute || '', data.n8nTraceId || '', data.n8nResponseType || '', data.n8nResponseMode || '', data.n8nContractVersion || '', data.n8nLatencyMs, !!data.fallbackApplied, data.warnings || [], data.openAiCompletionStatus || '', !!data.openAiWasIncomplete, !!data.openAiContinuationUsed, data.openAiContinuationCount || 0, data.requestedMaxOutputTokens || 0, data.knowledgeRetrievalDiagnosis || null, data.runtimePromptTrace || null, data.n8nResponseData || null, data.n8nResponseMeta || null, data.guidedFaqOptions || [], data.answerSourceType || '', data.answerSourceQuestion || '', !!data.answerCandidateRequired, data.answerCandidates || []);
-        this.setStatus('回答已更新。', { tone: 'success' });
+        // v28.6.19.22.0.0.150：優先使用平台層通用回答呈現快照；
+        // 僅在連到舊版 API、沒有 contentType 欄位時退回 n8n 專屬欄位。
+        const hasPlatformContentSnapshot = Object.prototype.hasOwnProperty.call(data, 'contentType');
+        const responseContentType = hasPlatformContentSnapshot ? (data.contentType || 'text') : (data.n8nResponseType || '');
+        const responseStructuredContent = hasPlatformContentSnapshot ? (data.structuredContent || null) : (data.n8nResponseData || null);
+        this.appendAssistantMessage(data.assistantMessageId, data.assistantMessageText, data.references || [], data.modelName, data.modelProviderCode || '', data.finishReason, data.answerMode, data.responsePolicyCode || '', data.responsePolicyName || '', data.responseMode || '', data.responseModeMatchedBy || '', data.responseModeReason || '', data.usedModel, data.usedRetrieval, data.retrievalMode, data.referenceCount, data.knowledgeGroundingLevel, data.knowledgeGroundingLabel, data.knowledgeGroundingHint, data.citationSummary, data.guardReason, !!data.usedN8n, data.n8nWorkflowCode || '', data.n8nRoute || '', data.n8nTraceId || '', responseContentType, data.n8nResponseMode || '', data.n8nContractVersion || '', data.n8nLatencyMs, !!data.fallbackApplied, data.warnings || [], data.modelCompletionStatus || '', !!data.modelWasIncomplete, !!data.modelContinuationUsed, data.modelContinuationCount || 0, data.requestedMaxOutputTokens || 0, data.knowledgeRetrievalDiagnosis || null, data.runtimePromptTrace || null, responseStructuredContent, data.n8nResponseMeta || null, data.guidedFaqOptions || [], data.answerSourceType || '', data.answerSourceQuestion || '', !!data.answerCandidateRequired, data.answerCandidates || [], undefined, data.guidedFaqRunId || '', typeof data.guidedFaqActive === 'boolean' ? data.guidedFaqActive : null, data.createdAt || Date.now());
+        const platformInteraction = data.platformInteraction || data.PlatformInteraction || null;
+        const clientAction = String(platformInteraction && (platformInteraction.clientAction || platformInteraction.ClientAction) || '').trim().toUpperCase();
+        if (clientAction === 'OPEN_SUPPORT_ESCALATION') {
+          // v28.6.19.22.0.1.2：只執行後端明確 ClientAction，不在 Widget 端用關鍵字自行判斷。
+          this.config.supportEscalationEnabled = true;
+          this.openSupportEscalationDialog();
+          this.setStatus('已開啟轉交客服。', { tone: 'info', duration: 5200 });
+        } else {
+          this.setStatus('回答已更新。', { tone: 'success' });
+        }
       } catch (error) {
         this.stopLoadingStages();
         this.clearPendingAssistant();
@@ -3334,14 +5496,20 @@
       } finally {
         this.pendingSuggestedQuestion = null;
         this.pendingGuidedFaqAction = '';
+        this.pendingGuidedFaqSelectedText = '';
+        this.pendingGuidedFaqTrailBase = null;
+        this.pendingGuidedFaqFlowCode = '';
+        this.pendingGuidedFaqNodeKey = '';
+        this.pendingGuidedFaqRunId = '';
         this.pendingAnswerCandidate = null;
         this.isBusy = false;
         this.updateBusyState(false);
       }
     }
 
-    appendMessage(role, text) {
+    appendMessage(role, text, createdAt = Date.now()) {
       this.clearEmptyState();
+      const messageCreatedAt = this.normalizeMessageTimestamp(createdAt);
 
       const item = createEl('div', `ai-assistant-widget-message ${role}`);
       item.setAttribute('role', 'article');
@@ -3361,21 +5529,46 @@
         item.title = '雙擊可將這則提問帶回輸入框';
         item.addEventListener('dblclick', () => this.copyUserQuestionToInput(text));
       }
+      this.appendMessageTimestamp(item, messageCreatedAt, role);
 
       this.messagesEl.appendChild(item);
       this.scrollMessagesToBottom();
       if (!this.isRestoringConversation) {
-        this.addPersistentMessageRecord({
+        const messageRecord = {
           type: 'message',
           role: role === 'assistant' ? 'assistant' : 'user',
-          text: trimPersistenceText(text, 12000)
-        });
+          text: trimPersistenceText(text, 12000),
+          createdAt: messageCreatedAt || Date.now()
+        };
+        this.conversationExportRecords.push(messageRecord);
+        this.addPersistentMessageRecord(messageRecord);
         this.persistConversationState();
       }
+      this.syncQuestionHistoryControls();
+      this.syncConversationExportButton();
     }
 
     normalizeGuidedOptionText(value) {
       return String(value || '').trim().replace(/\s+/g, '');
+    }
+
+    sanitizeGuidedFaqTrail(items) {
+      if (!Array.isArray(items)) return [];
+      const result = [];
+      items.forEach((item) => {
+        const text = trimPersistenceText(String(item || '').trim().replace(/\s+/g, ' '), 80);
+        if (!text) return;
+        if (result.length === 0 || result[result.length - 1] !== text) result.push(text);
+      });
+      return result.slice(-5);
+    }
+
+    appendGuidedFaqTrailChoice(value) {
+      const text = trimPersistenceText(String(value || '').trim().replace(/\s+/g, ' '), 80);
+      if (!text) return;
+      const current = this.sanitizeGuidedFaqTrail(this.activeGuidedFaqTrail);
+      if (current[current.length - 1] !== text) current.push(text);
+      this.activeGuidedFaqTrail = this.sanitizeGuidedFaqTrail(current);
     }
 
     shouldShowGuidedFaqRequiredHint(nextOptions) {
@@ -3401,7 +5594,7 @@
       const root = scope || this.messagesEl || this.rootEl;
       if (!root || typeof root.querySelectorAll !== 'function') return;
 
-      root.querySelectorAll('.ai-assistant-widget-guided-option, .ai-assistant-widget-guided-exit').forEach((button) => {
+      root.querySelectorAll('.ai-assistant-widget-guided-option').forEach((button) => {
         button.disabled = true;
         button.setAttribute('aria-disabled', 'true');
         button.classList.add('is-disabled');
@@ -3409,23 +5602,159 @@
       });
     }
 
+    getGuidedFaqOptionPanels(scope) {
+      const root = scope || this.messagesEl || this.rootEl;
+      if (!root || typeof root.querySelectorAll !== 'function') return [];
+      return Array.from(root.querySelectorAll('.ai-assistant-widget-guided-options'));
+    }
+
+    disableGuidedFaqControlsExceptLatest(scope, reasonText = '已有較新的引導選項，舊按鈕已失效。') {
+      const panels = this.getGuidedFaqOptionPanels(scope);
+      const latestPanel = panels.length > 0 ? panels[panels.length - 1] : null;
+      panels.forEach((panel) => {
+        if (panel !== latestPanel) this.disableGuidedFaqControls(panel, reasonText);
+      });
+      return latestPanel;
+    }
+
+    enableGuidedFaqControls(scope, titleText = '') {
+      const root = scope || this.messagesEl || this.rootEl;
+      if (!root || typeof root.querySelectorAll !== 'function') return;
+      root.querySelectorAll('.ai-assistant-widget-guided-option').forEach((button) => {
+        button.disabled = false;
+        button.removeAttribute('aria-disabled');
+        button.classList.remove('is-disabled');
+        if (titleText) button.title = titleText;
+      });
+    }
+
+    isGuidedFaqHistoryReselectMode() {
+      return normalizeGuidedFaqNavigationMode(this.config.guidedFaqNavigationMode, DEFAULTS.guidedFaqNavigationMode) === 'HISTORY_RESELECT';
+    }
+
+    supersedeGuidedFaqPanelsAfter(selectedPanel) {
+      const selectedRunId = normalizeGuidedFaqRunId(selectedPanel && selectedPanel.dataset.guidedFaqRunId);
+      const panels = this.getGuidedFaqOptionPanels(this.messagesEl)
+        .filter((panel) => normalizeGuidedFaqRunId(panel.dataset.guidedFaqRunId) === selectedRunId);
+      const selectedIndex = panels.indexOf(selectedPanel);
+      if (selectedIndex < 0) return;
+      panels.slice(selectedIndex + 1).forEach((panel) => {
+        panel.classList.add('is-superseded');
+        panel.classList.remove('is-history-reselectable', 'is-reselectable');
+        const title = panel.querySelector('.ai-assistant-widget-guided-options-title');
+        if (title) title.textContent = '此步驟已被新的選擇取代';
+        this.disableGuidedFaqControls(panel, '此步驟已被新的選擇取代。');
+      });
+    }
+
+    syncGuidedFaqHistoryReselectControls() {
+      const activeRunId = normalizeGuidedFaqRunId(this.activeGuidedFaqRunId);
+      const allPanels = this.getGuidedFaqOptionPanels(this.messagesEl);
+      allPanels.forEach((panel) => {
+        const panelRunId = normalizeGuidedFaqRunId(panel.dataset.guidedFaqRunId);
+        if (!activeRunId || panelRunId !== activeRunId) {
+          panel.classList.add('is-superseded');
+          panel.classList.remove('is-history-reselectable', 'is-reselectable');
+          const title = panel.querySelector('.ai-assistant-widget-guided-options-title');
+          if (title) title.textContent = '此引導流程已結束';
+          this.disableGuidedFaqControls(panel, '此引導流程已結束，按鈕已失效。');
+        }
+      });
+      const panels = allPanels.filter((panel) =>
+        normalizeGuidedFaqRunId(panel.dataset.guidedFaqRunId) === activeRunId
+        && !panel.classList.contains('is-superseded'));
+      if (!panels.length) return;
+      panels.forEach((panel, index) => {
+        const isLatest = index === panels.length - 1;
+        panel.classList.toggle('is-history-reselectable', !isLatest);
+        panel.classList.toggle('is-reselectable', isLatest);
+        const title = panel.querySelector('.ai-assistant-widget-guided-options-title');
+        if (!isLatest && title) title.textContent = '可從此步重新選擇，後續路徑會重新開始';
+        panel.querySelectorAll('.ai-assistant-widget-guided-option').forEach((button) => {
+          button.disabled = false;
+          button.removeAttribute('aria-disabled');
+          button.classList.remove('is-disabled');
+          button.title = isLatest ? '請選擇這一項繼續。' : '可從此步重新選擇，後續路徑會重新開始。';
+        });
+      });
+    }
+
+    markLatestGuidedFaqOptionsReusable() {
+      const latestPanel = this.disableGuidedFaqControlsExceptLatest(this.messagesEl, '已有較新的引導選項，舊按鈕已失效。');
+      if (!latestPanel) return;
+      latestPanel.classList.add('is-reselectable');
+      const title = latestPanel.querySelector('.ai-assistant-widget-guided-options-title');
+      if (title) title.textContent = '可重新選擇下方選項查看不同答案';
+      this.enableGuidedFaqControls(latestPanel, '可再次選擇這一項查看不同答案。');
+    }
+
+    clearGuidedFaqPanelSelection(panel) {
+      if (!panel || typeof panel.querySelectorAll !== 'function') return;
+      panel.querySelectorAll('.ai-assistant-widget-guided-option').forEach((button) => {
+        button.classList.remove('is-selected');
+        button.setAttribute('aria-pressed', 'false');
+        if (button.title === '可再次選擇這一項查看不同答案。') return;
+        button.removeAttribute('aria-label');
+      });
+    }
+
+    isGuidedFaqFlowActive() {
+      return Array.isArray(this.activeGuidedFaqOptions) && this.activeGuidedFaqOptions.length > 0;
+    }
+
+    syncGuidedFaqStatusBar() {
+      const isGuidedActive = this.isGuidedFaqFlowActive();
+      if (this.guidedFaqStatusBarEl) {
+        this.guidedFaqStatusBarEl.hidden = !isGuidedActive;
+        this.guidedFaqStatusBarEl.classList.toggle('is-visible', isGuidedActive);
+        this.guidedFaqStatusBarEl.setAttribute('aria-hidden', isGuidedActive ? 'false' : 'true');
+      }
+      if (this.guidedFaqStatusExitBtnEl) {
+        const shouldDisable = !isGuidedActive || !!this.isBusy;
+        this.guidedFaqStatusExitBtnEl.disabled = shouldDisable;
+        this.guidedFaqStatusExitBtnEl.classList.toggle('is-disabled', shouldDisable);
+        this.guidedFaqStatusExitBtnEl.setAttribute('aria-disabled', shouldDisable ? 'true' : 'false');
+      }
+    }
+
     exitGuidedFaqFlow() {
       if (this.isBusy || !this.textareaEl) return;
       this.disableGuidedFaqControls(this.messagesEl, '已離開引導，此按鈕已失效。');
+      if (this.guidedFaqStatusExitBtnEl) {
+        this.guidedFaqStatusExitBtnEl.disabled = true;
+        this.guidedFaqStatusExitBtnEl.classList.add('is-disabled');
+        this.guidedFaqStatusExitBtnEl.setAttribute('aria-disabled', 'true');
+      }
       this.pendingGuidedFaqAction = 'Exit';
+      this.pendingGuidedFaqFlowCode = this.pendingGuidedFaqFlowCode || this.activeGuidedFaqFlowCode;
+      this.pendingGuidedFaqNodeKey = this.pendingGuidedFaqNodeKey || this.activeGuidedFaqNodeKey;
+      this.pendingGuidedFaqRunId = this.pendingGuidedFaqRunId || this.activeGuidedFaqRunId;
       this.textareaEl.value = '離開引導';
       this.sendCurrentMessage();
     }
 
-    renderAnswerSourceQuestion(sourceType, sourceQuestion) {
+    renderAnswerSourceQuestion(sourceType, sourceQuestion, guidedFaqTrail = []) {
       const question = String(sourceQuestion || '').trim();
       if (!question) return null;
       const normalizedType = String(sourceType || '').toUpperCase();
       if (normalizedType !== 'FAQ' && normalizedType !== 'GUIDED_FAQ') return null;
-      const panel = createEl('div', 'ai-assistant-widget-answer-source-question');
-      // v28.6.19.18.155：來源問題區改為只顯示問題文字，視覺上不再顯示「來源問題 / 入口問題」標籤。
-      panel.setAttribute('aria-label', (normalizedType === 'GUIDED_FAQ' ? '入口問題：' : '來源問題：') + question);
-      panel.appendChild(createEl('span', 'ai-assistant-widget-answer-source-question-text', question));
+      const panel = createEl('div', normalizedType === 'GUIDED_FAQ' ? 'ai-assistant-widget-answer-source-question is-guided-faq' : 'ai-assistant-widget-answer-source-question');
+      const safeTrail = normalizedType === 'GUIDED_FAQ' ? this.sanitizeGuidedFaqTrail(guidedFaqTrail) : [];
+      const trailText = safeTrail.length > 0 ? safeTrail.join(' → ') : '';
+      panel.setAttribute('aria-label', (normalizedType === 'GUIDED_FAQ' ? '入口問題：' : '來源問題：') + question + (trailText ? '；已選擇：' + trailText : ''));
+      const questionRow = createEl('div', 'ai-assistant-widget-answer-source-question-row');
+      if (normalizedType === 'GUIDED_FAQ') {
+        questionRow.appendChild(createEl('span', 'ai-assistant-widget-answer-source-label', '入口問題'));
+      }
+      questionRow.appendChild(createEl('span', 'ai-assistant-widget-answer-source-question-text', question));
+      panel.appendChild(questionRow);
+      if (trailText) {
+        const trailRow = createEl('div', 'ai-assistant-widget-answer-source-trail');
+        trailRow.title = '已選擇：' + trailText;
+        trailRow.appendChild(createEl('span', 'ai-assistant-widget-answer-source-trail-label', '已選擇'));
+        trailRow.appendChild(createEl('span', 'ai-assistant-widget-answer-source-trail-text', trailText));
+        panel.appendChild(trailRow);
+      }
       return panel;
     }
 
@@ -3459,6 +5788,9 @@
           if (this.isBusy) return;
           this.pendingAnswerCandidate = { sourceType, sourceId: item.sourceId };
           this.pendingGuidedFaqAction = '';
+          this.pendingGuidedFaqSelectedText = '';
+          this.pendingGuidedFaqTrailBase = null;
+          if (sourceType === 'GUIDED_FAQ') this.activeGuidedFaqTrail = [];
           this.textareaEl.value = item.question;
           this.sendCurrentMessage();
         });
@@ -3468,10 +5800,15 @@
       return panel;
     }
 
-    renderGuidedFaqOptions(options, showRequiredHint = false) {
+    renderGuidedFaqOptions(options, showRequiredHint = false, guidedFaqTrailBase = []) {
       const items = Array.isArray(options) ? options.filter(x => x && x.optionText) : [];
       if (items.length === 0) return null;
       const panel = createEl('div', showRequiredHint ? 'ai-assistant-widget-guided-options is-guided-required' : 'ai-assistant-widget-guided-options');
+      const sanitizedTrailBase = this.sanitizeGuidedFaqTrail(guidedFaqTrailBase);
+      panel.dataset.guidedFaqTrailBase = JSON.stringify(sanitizedTrailBase);
+      panel.dataset.guidedFaqFlowCode = String(items[0]?.flowCode || '').trim();
+      panel.dataset.guidedFaqNodeKey = String(items[0]?.nodeKey || '').trim();
+      panel.dataset.guidedFaqRunId = normalizeGuidedFaqRunId(items[0]?.runId);
       panel.appendChild(createEl('div', 'ai-assistant-widget-guided-options-title', showRequiredHint ? '請先從下方選項選擇一項繼續' : '請選擇一個選項繼續'));
       if (showRequiredHint) {
         panel.appendChild(createEl('div', 'ai-assistant-widget-guided-options-hint', '這是引導式 FAQ。請點選其中一個選項；若直接輸入其他內容，系統會再次提醒你選擇。'));
@@ -3482,28 +5819,30 @@
         btn.type = 'button';
         btn.addEventListener('click', () => {
           if (this.isBusy || btn.disabled) return;
+          const panelRunId = normalizeGuidedFaqRunId(item.runId || panel.dataset.guidedFaqRunId);
+          if (!panelRunId || !this.activeGuidedFaqRunId || panelRunId !== this.activeGuidedFaqRunId) {
+            this.disableGuidedFaqControls(panel, '此引導流程已結束，按鈕已失效。');
+            this.setStatus('這個選項屬於先前的引導流程，請使用目前最新的選項。', { tone: 'info', duration: 4200 });
+            return;
+          }
+          this.clearGuidedFaqPanelSelection(panel);
           this.markGuidedFaqControlSelected(btn, '已選擇');
-          this.disableGuidedFaqControls(panel, '此引導選項已送出，請查看下方回覆。');
+          // v28.6.19.19.301：不在點擊當下永久 disabled。
+          // 送出期間由 isBusy 擋重複送出；若後端回傳下一層選項，舊選項才會失效；若回到最終答案，最後一層仍可重選看不同答案。
           this.pendingGuidedFaqAction = 'SelectOption';
+          this.pendingGuidedFaqSelectedText = item.optionText;
+          this.pendingGuidedFaqTrailBase = sanitizedTrailBase.slice();
+          this.pendingGuidedFaqFlowCode = String(item.flowCode || panel.dataset.guidedFaqFlowCode || '').trim();
+          this.pendingGuidedFaqNodeKey = String(item.nodeKey || panel.dataset.guidedFaqNodeKey || '').trim();
+          this.pendingGuidedFaqRunId = panelRunId;
+          if (this.isGuidedFaqHistoryReselectMode()) this.supersedeGuidedFaqPanelsAfter(panel);
           this.textareaEl.value = item.optionText;
           this.sendCurrentMessage();
         });
         list.appendChild(btn);
       });
       panel.appendChild(list);
-      const exitRow = createEl('div', 'ai-assistant-widget-guided-options-actions');
-      const exitBtn = createEl('button', 'ai-assistant-widget-guided-exit', '離開引導');
-      exitBtn.type = 'button';
-      exitBtn.title = '離開目前的引導式 FAQ，回到一般提問模式。';
-      exitBtn.setAttribute('aria-label', '離開引導式 FAQ');
-      exitBtn.addEventListener('click', () => {
-        if (this.isBusy || exitBtn.disabled) return;
-        this.markGuidedFaqControlSelected(exitBtn, '已選擇');
-        this.disableGuidedFaqControls(panel, '已離開引導，此按鈕已失效。');
-        this.exitGuidedFaqFlow();
-      });
-      exitRow.appendChild(exitBtn);
-      panel.appendChild(exitRow);
+      // v28.6.19.19.380：選擇區只保留流程選項；離開引導統一由輸入區上方固定狀態列提供。
       return panel;
     }
 
@@ -3553,7 +5892,7 @@
      * 只顯示一般使用者看得懂的四類：FAQ / 文件 / 模型 / n8n，
      * 並固定順序與自動去重，避免把內部技術細節露在答案主體。
      */
-    buildAnswerSourceSummary(references, usedOpenAi, usedRetrieval, usedN8n) {
+    buildAnswerSourceSummary(references, usedModel, usedRetrieval, usedN8n) {
       const refs = Array.isArray(references) ? references : [];
       const hasGuidedFaq = refs.some((ref) => String(ref?.sourceType || '').toUpperCase() === 'GUIDED_FAQ');
       const hasFaq = refs.some((ref) => String(ref?.sourceType || '').toUpperCase() === 'FAQ' || !!ref?.faqId);
@@ -3569,14 +5908,14 @@
       const items = [];
       if (hasFaq) items.push('FAQ');
       if (hasDocument || (usedRetrieval && refs.length > 0 && !hasFaq)) items.push('文件');
-      if (usedOpenAi) items.push('模型');
+      if (usedModel) items.push('模型');
       if (usedN8n) items.push('n8n');
 
       return items.length ? items.join('、') : '';
     }
 
-    renderAnswerSourceFooter(references, usedOpenAi, usedRetrieval, usedN8n) {
-      const summary = this.buildAnswerSourceSummary(references, usedOpenAi, usedRetrieval, usedN8n);
+    renderAnswerSourceFooter(references, usedModel, usedRetrieval, usedN8n) {
+      const summary = this.buildAnswerSourceSummary(references, usedModel, usedRetrieval, usedN8n);
       if (!summary) return null;
 
       const footer = createEl('aside', 'ai-assistant-widget-answer-source-footer');
@@ -3605,20 +5944,51 @@
      * 將 assistant 回答渲染成完整回應卡。
      * 除了回答本文，也會綁定：引用來源、依據狀態、進階資訊與 feedback。
      */
-    appendAssistantMessage(assistantMessageId, text, references, modelName, finishReason, answerMode, responsePolicyCode, responsePolicyName, responseMode, responseModeMatchedBy, responseModeReason, usedOpenAi, usedRetrieval, retrievalMode, referenceCount, groundingLevel, groundingLabel, groundingHint, citationSummary, guardReason, usedN8n, n8nWorkflowCode, n8nRoute, n8nTraceId, n8nResponseType, n8nResponseMode, n8nContractVersion, n8nLatencyMs, fallbackApplied, warnings, openAiCompletionStatus, openAiWasIncomplete, openAiContinuationUsed, openAiContinuationCount, requestedMaxOutputTokens, knowledgeRetrievalDiagnosis, runtimePromptTrace, n8nResponseData, n8nResponseMeta, guidedFaqOptions, answerSourceType, answerSourceQuestion, answerCandidateRequired, answerCandidates) {
+    appendAssistantMessage(assistantMessageId, text, references, modelName, modelProviderCode, finishReason, answerMode, responsePolicyCode, responsePolicyName, responseMode, responseModeMatchedBy, responseModeReason, usedModel, usedRetrieval, retrievalMode, referenceCount, groundingLevel, groundingLabel, groundingHint, citationSummary, guardReason, usedN8n, n8nWorkflowCode, n8nRoute, n8nTraceId, n8nResponseType, n8nResponseMode, n8nContractVersion, n8nLatencyMs, fallbackApplied, warnings, modelCompletionStatus, modelWasIncomplete, modelContinuationUsed, modelContinuationCount, requestedMaxOutputTokens, knowledgeRetrievalDiagnosis, runtimePromptTrace, n8nResponseData, n8nResponseMeta, guidedFaqOptions, answerSourceType, answerSourceQuestion, answerCandidateRequired, answerCandidates, guidedFaqTrailSnapshot, guidedFaqRunId, guidedFaqActive, messageCreatedAt = Date.now()) {
       warnings = sanitizeUserVisibleWarnings(warnings);
+      const normalizedMessageCreatedAt = this.normalizeMessageTimestamp(messageCreatedAt);
       text = ensureAssistantAnswerText(text, responseMode);
       const hadActiveGuidedFaqOptionsBefore = Array.isArray(this.activeGuidedFaqOptions) && this.activeGuidedFaqOptions.length > 0;
+      const isGuidedFaqResponse = String(answerSourceType || '').toUpperCase() === 'GUIDED_FAQ' || String(responseMode || '').toUpperCase() === 'GUIDED_FAQ' || String(answerMode || '').toUpperCase() === 'GUIDED_FAQ';
+      const hasGuidedFaqOptions = Array.isArray(guidedFaqOptions) && guidedFaqOptions.length > 0;
+      const nextGuidedFaqOptions = hasGuidedFaqOptions ? guidedFaqOptions : [];
+      const responseGuidedFaqRunId = normalizeGuidedFaqRunId(guidedFaqRunId || nextGuidedFaqOptions[0]?.runId);
+      const responseGuidedFaqFlowCode = String(nextGuidedFaqOptions[0]?.flowCode || '').trim();
+      const responseGuidedFaqNodeKey = String(nextGuidedFaqOptions[0]?.nodeKey || '').trim();
+      const normalizedGuidedFaqActive = typeof guidedFaqActive === 'boolean' ? guidedFaqActive : null;
+      const isGuidedFaqCompletedResponse = isGuidedFaqResponse
+        && nextGuidedFaqOptions.length === 0
+        && (normalizedGuidedFaqActive === false
+          || String(finishReason || '').toUpperCase() === 'GUIDED_FAQ_ANSWER'
+          || String(modelCompletionStatus || '').toUpperCase() === 'GUIDED_FAQ_COMPLETED');
+      const isNewGuidedFaqRun = !!responseGuidedFaqRunId && responseGuidedFaqRunId !== this.activeGuidedFaqRunId;
+      if (isNewGuidedFaqRun) this.activeGuidedFaqTrail = [];
+      if (!isGuidedFaqResponse || isNewGuidedFaqRun || nextGuidedFaqOptions.length > 0) this.activeGuidedFaqCompleted = false;
+      if (!this.isRestoringConversation && isGuidedFaqResponse && !hadActiveGuidedFaqOptionsBefore && this.pendingGuidedFaqAction !== 'SelectOption') {
+        this.activeGuidedFaqTrail = [];
+      }
+      if (!this.isRestoringConversation && isGuidedFaqResponse && this.pendingGuidedFaqAction === 'SelectOption') {
+        if (Array.isArray(this.pendingGuidedFaqTrailBase)) {
+          this.activeGuidedFaqTrail = this.sanitizeGuidedFaqTrail(this.pendingGuidedFaqTrailBase);
+        }
+        this.appendGuidedFaqTrailChoice(this.pendingGuidedFaqSelectedText || this.lastUserMessageText);
+      }
+      const guidedFaqTrailForMessage = Array.isArray(guidedFaqTrailSnapshot)
+        ? this.sanitizeGuidedFaqTrail(guidedFaqTrailSnapshot)
+        : (isGuidedFaqResponse ? this.sanitizeGuidedFaqTrail(this.activeGuidedFaqTrail) : []);
       this.clearEmptyState();
 
       const item = createEl('div', 'ai-assistant-widget-message assistant');
       item.setAttribute('role', 'article');
       item.setAttribute('tabindex', '0');
       const assistantShell = createEl('div', 'ai-assistant-widget-assistant-shell');
-      const assistantBadge = createEl('div', 'ai-assistant-widget-assistant-badge');
-      assistantBadge.innerHTML = '<span>' + buildBrandShort(this.config) + '</span>';
-      assistantShell.appendChild(assistantBadge);
+      const assistantBadge = buildAssistantAvatar(this.config);
+      if (assistantBadge) assistantShell.appendChild(assistantBadge);
+      else assistantShell.classList.add('without-assistant-avatar');
 
+      // v0.11.3：回答正文、引用來源、進階資訊與回饋共用同一內容欄，
+      // 讓所有回答相關區塊與回答正文保持相同寬度與左側對齊。
+      const assistantContentColumn = createEl('div', 'ai-assistant-widget-assistant-content');
       const answerBlock = createEl('div', 'ai-assistant-widget-answer-block');
       const hasFaqAnswerSource = Array.isArray(references) && references.some((ref) => {
         const sourceType = String(ref?.sourceType || '').toUpperCase();
@@ -3629,22 +5999,29 @@
       const answerTopMeta = createEl('div', 'ai-assistant-widget-answer-topmeta');
       const normalizedGroundingLabel = groundingLabel || (Array.isArray(references) && references.length > 0
         ? '已引用站內來源'
-        : (usedOpenAi ? '未引用站內來源' : '系統整理'));
+        : (usedModel ? '未引用站內來源' : '系統整理'));
       const normalizedGroundingHint = groundingHint || (Array.isArray(references) && references.length > 0
         ? `本次回答引用 ${references.length} 則站內來源。`
         : (retrievalMode === 'LOW_CONFIDENCE_BLOCKED' ? '站內知識命中不足，已避免引用不可靠來源。' : '本次回答未引用站內來源。'));
-      answerTopMeta.appendChild(createEl('div', 'ai-assistant-widget-answer-kicker', '回答'));
+      // v28.6.19.20.29.1.0.9：AI 頭像已負責回答者識別時，不再重複顯示「回答 / 請選擇」kicker。
+      // 關閉 AI 頭像後，kicker 重新承擔回答區識別；回答狀態摘要仍可獨立顯示。
+      const shouldShowAnswerKicker = this.config.showAssistantAvatar === false;
+      if (shouldShowAnswerKicker) {
+        answerTopMeta.appendChild(createEl('div', 'ai-assistant-widget-answer-kicker', isGuidedFaqResponse && hasGuidedFaqOptions ? '請選擇' : '回答'));
+      }
       // v28.6.19.19.273：回答狀態摘要列改由 showAnswerStatusSubtitle 控制，預設關閉，避免一般訪客看到偏維運用語。
       if (this.config.showAnswerStatusSubtitle === true) {
         answerTopMeta.appendChild(createEl('div', 'ai-assistant-widget-answer-subtitle', responseMode ? `${normalizedGroundingLabel}｜${formatResponseModeLabel(responseMode)}` : normalizedGroundingLabel));
       }
-      answerTop.appendChild(answerTopMeta);
+      if (answerTopMeta.childElementCount > 0) {
+        answerTop.appendChild(answerTopMeta);
+        answerBlock.appendChild(answerTop);
+      }
 
       // v28.6.19.15.11：回答依據按鈕與依據內容區塊已移除。
       // 目前答案主體只保留右下方極簡「答案來源」與可選的引用來源/進階資訊，
       // 避免同一份來源資訊在答案頂部、正文尾端與下方區塊重複出現。
-      answerBlock.appendChild(answerTop);
-      const sourceQuestionPanel = this.renderAnswerSourceQuestion(answerSourceType, answerSourceQuestion);
+      const sourceQuestionPanel = this.renderAnswerSourceQuestion(answerSourceType, answerSourceQuestion, guidedFaqTrailForMessage);
       if (sourceQuestionPanel) answerBlock.appendChild(sourceQuestionPanel);
       const shouldShowGuidedRequiredHint = this.shouldShowGuidedFaqRequiredHint(guidedFaqOptions);
       // v28.6.19.18.152：只隱藏「重複提示文字」本身，不隱藏目前引導節點的提問。
@@ -3657,10 +6034,12 @@
       // visibleAnswerTypes 只用來控制 n8n 結構化區塊（table / links / cards 等），
       // 不可把 Web API 已回傳的 assistantMessageText 判定為「已依 Widget 顯示設定隱藏」，
       // 否則會出現 API 有答案、Widget 卻只顯示隱藏提醒的錯誤。
-      const hasStructuredN8nPayload = usedN8n && isStructuredObject(n8nResponseData);
+      // v28.6.19.22.0.0.150：Widget 與後台完整對話共用平台層回答呈現快照。
+      // 這裡不再以 usedN8n 作為能否顯示結構化回答的必要條件，避免呈現能力耦合外部流程來源。
+      const hasStructuredAnswerPayload = isStructuredObject(n8nResponseData);
       const answerContent = shouldHideMainAnswerForGuidedRequiredHint
         ? null
-        : (hasStructuredN8nPayload
+        : (hasStructuredAnswerPayload
           ? buildStructuredAnswerContent(text || '', n8nResponseType || '', n8nResponseData, this.config)
           : buildAnswerContent(text || ''));
       if (answerContent) {
@@ -3669,16 +6048,52 @@
       }
       const answerCandidatesPanel = this.renderAnswerCandidates(answerCandidates, answerCandidateRequired);
       if (answerCandidatesPanel) answerBlock.appendChild(answerCandidatesPanel);
-      const guidedOptionsPanel = this.renderGuidedFaqOptions(guidedFaqOptions, shouldShowGuidedRequiredHint);
+      if (isNewGuidedFaqRun) {
+        this.getGuidedFaqOptionPanels(this.messagesEl).forEach((panel) => {
+          panel.classList.add('is-superseded');
+          panel.classList.remove('is-history-reselectable', 'is-reselectable');
+          const title = panel.querySelector('.ai-assistant-widget-guided-options-title');
+          if (title) title.textContent = '此引導流程已結束';
+          this.disableGuidedFaqControls(panel, '此引導流程已結束，按鈕已失效。');
+        });
+      }
+      if (responseGuidedFaqRunId) this.activeGuidedFaqRunId = responseGuidedFaqRunId;
+      if (responseGuidedFaqFlowCode) this.activeGuidedFaqFlowCode = responseGuidedFaqFlowCode;
+      if (responseGuidedFaqNodeKey) this.activeGuidedFaqNodeKey = responseGuidedFaqNodeKey;
+      const guidedOptionsPanel = this.renderGuidedFaqOptions(guidedFaqOptions, shouldShowGuidedRequiredHint, guidedFaqTrailForMessage);
       if (guidedOptionsPanel) answerBlock.appendChild(guidedOptionsPanel);
-      const nextGuidedFaqOptions = Array.isArray(guidedFaqOptions) && guidedFaqOptions.length > 0 ? guidedFaqOptions : [];
-      if (nextGuidedFaqOptions.length > 0 && hadActiveGuidedFaqOptionsBefore) {
-        this.disableGuidedFaqControls(this.messagesEl, '已有新的引導選項，舊按鈕已失效。');
+      const historyReselectMode = this.isGuidedFaqHistoryReselectMode();
+      const shouldKeepLatestGuidedOptionsForReselect = isGuidedFaqResponse
+        && nextGuidedFaqOptions.length === 0
+        && hadActiveGuidedFaqOptionsBefore
+        && this.pendingGuidedFaqAction === 'SelectOption';
+      if (historyReselectMode && isGuidedFaqResponse && this.pendingGuidedFaqAction !== 'Exit') {
+        this.activeGuidedFaqOptions = nextGuidedFaqOptions.length > 0 ? nextGuidedFaqOptions : this.activeGuidedFaqOptions;
+        this.syncGuidedFaqHistoryReselectControls();
+      } else {
+        if (nextGuidedFaqOptions.length > 0 && hadActiveGuidedFaqOptionsBefore) {
+          this.disableGuidedFaqControls(this.messagesEl, '已有新的引導選項，舊按鈕已失效。');
+        }
+        if (shouldKeepLatestGuidedOptionsForReselect) {
+          this.markLatestGuidedFaqOptionsReusable();
+        }
+        this.activeGuidedFaqOptions = shouldKeepLatestGuidedOptionsForReselect ? this.activeGuidedFaqOptions : nextGuidedFaqOptions;
+        if (nextGuidedFaqOptions.length === 0 && !shouldKeepLatestGuidedOptionsForReselect && (hadActiveGuidedFaqOptionsBefore || this.pendingGuidedFaqAction === 'Exit')) {
+          this.disableGuidedFaqControls(this.messagesEl, '此引導流程已結束，按鈕已失效。');
+        }
       }
-      this.activeGuidedFaqOptions = nextGuidedFaqOptions;
-      if (nextGuidedFaqOptions.length === 0 && (hadActiveGuidedFaqOptionsBefore || this.pendingGuidedFaqAction === 'Exit')) {
-        this.disableGuidedFaqControls(this.messagesEl, '此引導流程已結束，按鈕已失效。');
+      if (isGuidedFaqCompletedResponse && this.pendingGuidedFaqAction !== 'Exit') {
+        // 目前頁面保留重選能力；前端持久化會記錄完成狀態，重新載入時不再恢復成未完成流程。
+        this.activeGuidedFaqCompleted = true;
       }
+      if (this.pendingGuidedFaqAction === 'Exit') {
+        this.activeGuidedFaqCompleted = false;
+        this.activeGuidedFaqOptions = [];
+        this.activeGuidedFaqFlowCode = '';
+        this.activeGuidedFaqNodeKey = '';
+        this.activeGuidedFaqRunId = '';
+      }
+      this.syncGuidedFaqStatusBar();
       const resultCountHint = usedN8n ? buildResultCountHint(n8nResponseData, n8nResponseMeta, warnings, this.config) : null;
       if (resultCountHint) {
         answerBlock.appendChild(resultCountHint);
@@ -3692,16 +6107,19 @@
       // v28.6.19.19.225：答案來源摘要列改由 showAnswerSourceFooter 控制，預設關閉。
       // 此設定只影響答案正文尾端小摘要，不影響引用來源區塊、references 回傳或進階資訊。
       const shouldShowAnswerSourceFooter = this.config.showAnswerSourceFooter === true;
-      const answerSourceFooter = shouldShowAnswerSourceFooter ? this.renderAnswerSourceFooter(references, usedOpenAi, usedRetrieval, usedN8n) : null;
+      const answerSourceFooter = shouldShowAnswerSourceFooter ? this.renderAnswerSourceFooter(references, usedModel, usedRetrieval, usedN8n) : null;
       if (answerSourceFooter) answerBlock.appendChild(answerSourceFooter);
-      assistantShell.appendChild(answerBlock);
+      this.appendMessageTimestamp(answerBlock, normalizedMessageCreatedAt, 'assistant');
+      assistantContentColumn.appendChild(answerBlock);
+      assistantShell.appendChild(assistantContentColumn);
       item.appendChild(assistantShell);
 
       const answerModeText = answerMode || '-';
       const retrievalText = retrievalMode === 'LOW_CONFIDENCE_BLOCKED' ? '低命中已抑制' : (retrievalMode || 'NONE');
       const shouldShowAdvancedInfo = this.config.showAdvancedInfo !== false;
       const shouldShowReferencesPanel = this.config.showReferencesPanel === true;
-      const shouldShowFeedbackPanel = this.config.showFeedbackPanel !== false;
+      const isInteractiveSelectionPrompt = hasGuidedFaqOptions || (answerCandidateRequired === true && Array.isArray(answerCandidates) && answerCandidates.length > 0);
+      const shouldShowFeedbackPanel = this.config.showFeedbackPanel !== false && !isInteractiveSelectionPrompt;
       if (shouldShowAdvancedInfo) {
       const meta = createEl('details', 'ai-assistant-widget-message-meta');
       meta.setAttribute('aria-label', '回答資訊');
@@ -3713,7 +6131,7 @@
       const metaOverview = createEl('div', 'ai-assistant-widget-message-meta-overview');
       const referenceTotal = String(referenceCount || (Array.isArray(references) ? references.length : 0));
       const retrievalDiagnosis = normalizeKnowledgeRetrievalDiagnosis(knowledgeRetrievalDiagnosis);
-      const continuationCountText = Number.isFinite(Number(openAiContinuationCount)) ? Number(openAiContinuationCount) : 0;
+      const continuationCountText = Number.isFinite(Number(modelContinuationCount)) ? Number(modelContinuationCount) : 0;
       const requestedTokensText = Number.isFinite(Number(requestedMaxOutputTokens)) && Number(requestedMaxOutputTokens) > 0 ? `${Number(requestedMaxOutputTokens)} tokens` : '-';
       const formatPromptPart = (part) => {
         if (!part) return '-';
@@ -3736,7 +6154,7 @@
       appendMetaCard('依據狀態', normalizedGroundingLabel || '-', citationSummary || this.buildCitationQualitySummary(references));
       appendMetaCard('執行流程', answerModeText, usedRetrieval ? `檢索：${retrievalText}` : '未使用檢索');
       appendMetaCard('套用模式', formatResponseModeLabel(responseMode) || '-', responseModeMatchedBy ? `命中：${responseModeMatchedBy}` : '');
-      appendMetaCard('引用數', referenceTotal, usedOpenAi ? '模型：有' : '模型：無');
+      appendMetaCard('引用數', referenceTotal, usedModel ? '模型：有' : '模型：無');
       metaBody.appendChild(metaOverview);
 
       const appendMetaSection = (title, rows) => {
@@ -3779,8 +6197,9 @@
         ['檢索', `${usedRetrieval ? '有' : '無'} (${retrievalText})`]
       ]);
       appendMetaSection('模型與外部整合', [
+        ['模型供應商', String(modelProviderCode || '').toUpperCase() === 'GEMINI' ? 'Google Gemini' : (String(modelProviderCode || '').toUpperCase() === 'OPENAI' ? 'OpenAI' : (modelProviderCode || '-'))],
         ['模型名稱', modelName || '-'],
-        ['模型呼叫', usedOpenAi ? '有' : '無'],
+        ['模型呼叫', usedModel ? '有' : '無'],
         ['n8n', usedN8n ? '有' : '無'],
         usedN8n ? ['n8n Workflow', n8nWorkflowCode || '-'] : null,
         usedN8n ? ['n8n Route', n8nRoute || '-'] : null,
@@ -3792,7 +6211,7 @@
       ]);
       if (runtimePromptTrace && runtimePromptTrace.promptBuilt) {
         appendMetaSection('Runtime Prompt 診斷', [
-          ['是否送入模型', runtimePromptTrace.sentToModel ? '是，已送入 instructions' : (runtimePromptTrace.modelRequestAttempted ? '有嘗試模型呼叫，但未確認完成送出' : '否，本次未呼叫模型')],
+          ['是否送入模型', runtimePromptTrace.sentToModel ? `是，已送入 ${runtimePromptTrace.instructionField || '模型系統指令欄位'}` : (runtimePromptTrace.modelRequestAttempted ? '有嘗試模型呼叫，但未確認完成送出' : '否，本次未呼叫模型')],
           ['SYSTEM Prompt', formatPromptPart(runtimePromptTrace.systemPrompt)],
           ['RETRIEVAL Prompt', formatPromptPart(runtimePromptTrace.retrievalPrompt)],
           ['SAFETY Prompt', formatPromptPart(runtimePromptTrace.safetyPrompt)],
@@ -3802,10 +6221,10 @@
         ]);
       }
       appendMetaSection('回答截斷防護', [
-        ['完成狀態', openAiCompletionStatus || finishReason || '-'],
+        ['完成狀態', modelCompletionStatus || finishReason || '-'],
         ['本次輸出上限', requestedTokensText],
-        ['是否偵測未完整', openAiWasIncomplete ? '是，已保守收尾' : '否'],
-        ['自動續寫', openAiContinuationUsed ? `有（${continuationCountText} 次）` : '無']
+        ['是否偵測未完整', modelWasIncomplete ? '是，已保守收尾' : '否'],
+        ['自動續寫', modelContinuationUsed ? `有（${continuationCountText} 次）` : '無']
       ]);
       if (retrievalDiagnosis) {
         appendMetaSection('知識文件檢索診斷', [
@@ -3826,7 +6245,7 @@
         Array.isArray(warnings) && warnings.length > 0 ? ['警告', warnings.join('；')] : null
       ]);
       meta.appendChild(metaBody);
-      item.appendChild(meta);
+      assistantContentColumn.appendChild(meta);
       }
 
       if (shouldShowReferencesPanel && Array.isArray(references) && references.length > 0) {
@@ -3868,32 +6287,96 @@
           refsBody.appendChild(refItem);
         });
         refs.appendChild(refsBody);
-        item.appendChild(refs);
+        assistantContentColumn.appendChild(refs);
       } else if (shouldShowReferencesPanel) {
         const refsEmpty = createEl('div', `ai-assistant-widget-reference-state ${this.buildGroundingTheme(groundingLevel)}`);
         refsEmpty.appendChild(createEl('div', 'ai-assistant-widget-reference-state-title', normalizedGroundingLabel));
         refsEmpty.appendChild(createEl('div', 'ai-assistant-widget-reference-state-text', normalizedGroundingHint));
-        item.appendChild(refsEmpty);
+        assistantContentColumn.appendChild(refsEmpty);
       }
 
       if (shouldShowFeedbackPanel) {
-      const feedback = createEl('div', 'ai-assistant-widget-feedback');
-      feedback.appendChild(createEl('div', 'ai-assistant-widget-feedback-label', '這則回答有幫助嗎？'));
-      const feedbackActions = createEl('div', 'ai-assistant-widget-feedback-actions');
-      const goodBtn = createEl('button', '', '👍 有幫助');
-      const badBtn = createEl('button', '', '↺ 待改善');
-      goodBtn.type = 'button';
-      badBtn.type = 'button';
-      goodBtn.setAttribute('aria-label', '這則回答有幫助');
-      badBtn.setAttribute('aria-label', '這則回答沒有幫助');
-      goodBtn.setAttribute('aria-pressed', 'false');
-      badBtn.setAttribute('aria-pressed', 'false');
-      goodBtn.addEventListener('click', () => this.sendFeedback(assistantMessageId, true, { goodBtn, badBtn }));
-      badBtn.addEventListener('click', () => this.sendFeedback(assistantMessageId, false, { goodBtn, badBtn }));
-      feedbackActions.appendChild(goodBtn);
-      feedbackActions.appendChild(badBtn);
-      feedback.appendChild(feedbackActions);
-      item.appendChild(feedback);
+        const feedback = createEl('div', 'ai-assistant-widget-feedback');
+        const feedbackMain = createEl('div', 'ai-assistant-widget-feedback-main');
+        const feedbackLabel = createEl('div', 'ai-assistant-widget-feedback-label', '這則回答有幫助嗎？');
+        const feedbackActions = createEl('div', 'ai-assistant-widget-feedback-actions');
+        const goodBtn = createEl('button', 'ai-assistant-widget-feedback-icon-btn is-helpful');
+        const badBtn = createEl('button', 'ai-assistant-widget-feedback-icon-btn is-needs-improvement');
+        goodBtn.type = 'button';
+        badBtn.type = 'button';
+        setSvgButtonIcon(goodBtn, INLINE_ICON_PATHS.thumbsUp, '有幫助');
+        setSvgButtonIcon(badBtn, INLINE_ICON_PATHS.thumbsDown, '待改善');
+        goodBtn.setAttribute('aria-pressed', 'false');
+        badBtn.setAttribute('aria-pressed', 'false');
+        feedbackActions.appendChild(goodBtn);
+        feedbackActions.appendChild(badBtn);
+        feedbackMain.appendChild(feedbackLabel);
+        feedbackMain.appendChild(feedbackActions);
+
+        const feedbackEditor = createEl('div', 'ai-assistant-widget-feedback-editor');
+        feedbackEditor.hidden = true;
+        const feedbackTextLabel = createEl('label', 'ai-assistant-widget-feedback-text-label', '補充說明（選填）');
+        const feedbackTextarea = createEl('textarea', 'ai-assistant-widget-feedback-textarea');
+        feedbackTextarea.rows = 3;
+        feedbackTextarea.maxLength = 1000;
+        feedbackTextarea.placeholder = '可補充原因或建議，最多 1000 字。';
+        feedbackTextLabel.appendChild(feedbackTextarea);
+        const feedbackEditorFooter = createEl('div', 'ai-assistant-widget-feedback-editor-footer');
+        const feedbackCount = createEl('span', 'ai-assistant-widget-feedback-count', '0 / 1000');
+        const feedbackEditorActions = createEl('div', 'ai-assistant-widget-feedback-editor-actions');
+        const feedbackCancelBtn = createEl('button', 'ai-assistant-widget-feedback-cancel', '取消');
+        const feedbackSubmitBtn = createEl('button', 'ai-assistant-widget-feedback-submit', '送出回饋');
+        feedbackCancelBtn.type = 'button';
+        feedbackSubmitBtn.type = 'button';
+        feedbackEditorActions.appendChild(feedbackCancelBtn);
+        feedbackEditorActions.appendChild(feedbackSubmitBtn);
+        feedbackEditorFooter.appendChild(feedbackCount);
+        feedbackEditorFooter.appendChild(feedbackEditorActions);
+        feedbackEditor.appendChild(feedbackTextLabel);
+        feedbackEditor.appendChild(feedbackEditorFooter);
+
+        const feedbackControls = {
+          feedback, feedbackLabel, goodBtn, badBtn, feedbackEditor, feedbackTextarea,
+          feedbackCount, feedbackCancelBtn, feedbackSubmitBtn, selectedIsHelpful: null
+        };
+        const selectFeedback = (isHelpful) => {
+          feedbackControls.selectedIsHelpful = isHelpful;
+          goodBtn.classList.toggle('is-selected', isHelpful === true);
+          badBtn.classList.toggle('is-selected', isHelpful === false);
+          goodBtn.setAttribute('aria-pressed', isHelpful === true ? 'true' : 'false');
+          badBtn.setAttribute('aria-pressed', isHelpful === false ? 'true' : 'false');
+          feedbackEditor.hidden = false;
+          feedback.classList.add('is-editing');
+          global.setTimeout(() => feedbackTextarea.focus(), 0);
+        };
+        goodBtn.addEventListener('click', () => selectFeedback(true));
+        badBtn.addEventListener('click', () => selectFeedback(false));
+        feedbackTextarea.addEventListener('input', () => {
+          feedbackCount.textContent = `${feedbackTextarea.value.length} / 1000`;
+        });
+        feedbackCancelBtn.addEventListener('click', () => {
+          feedbackControls.selectedIsHelpful = null;
+          feedbackTextarea.value = '';
+          feedbackCount.textContent = '0 / 1000';
+          feedbackEditor.hidden = true;
+          feedback.classList.remove('is-editing');
+          goodBtn.classList.remove('is-selected');
+          badBtn.classList.remove('is-selected');
+          goodBtn.setAttribute('aria-pressed', 'false');
+          badBtn.setAttribute('aria-pressed', 'false');
+          goodBtn.focus();
+        });
+        feedbackSubmitBtn.addEventListener('click', () => {
+          if (typeof feedbackControls.selectedIsHelpful !== 'boolean') {
+            this.setStatus('請先選擇「有幫助」或「待改善」。', { tone: 'info', duration: 3600 });
+            return;
+          }
+          this.sendFeedback(assistantMessageId, feedbackControls.selectedIsHelpful, feedbackControls, feedbackTextarea.value);
+        });
+
+        feedback.appendChild(feedbackMain);
+        feedback.appendChild(feedbackEditor);
+        assistantContentColumn.appendChild(feedback);
       }
 
       this.messagesEl.appendChild(item);
@@ -3906,22 +6389,32 @@
         }, 60);
       }
       if (!this.isRestoringConversation) {
-        this.addPersistentMessageRecord(this.buildAssistantPersistenceRecord(assistantMessageId, text, references, modelName, finishReason, answerMode, responsePolicyCode, responsePolicyName, responseMode, responseModeMatchedBy, responseModeReason, usedOpenAi, usedRetrieval, retrievalMode, referenceCount, groundingLevel, groundingLabel, groundingHint, citationSummary, guardReason, usedN8n, n8nWorkflowCode, n8nRoute, n8nTraceId, n8nResponseType, n8nResponseMode, n8nContractVersion, n8nLatencyMs, fallbackApplied, warnings, openAiCompletionStatus, openAiWasIncomplete, openAiContinuationUsed, openAiContinuationCount, requestedMaxOutputTokens, knowledgeRetrievalDiagnosis, runtimePromptTrace, n8nResponseData, n8nResponseMeta, guidedFaqOptions, answerSourceType, answerSourceQuestion, answerCandidateRequired, answerCandidates));
+        const assistantRecord = this.buildAssistantPersistenceRecord(assistantMessageId, text, references, modelName, modelProviderCode, finishReason, answerMode, responsePolicyCode, responsePolicyName, responseMode, responseModeMatchedBy, responseModeReason, usedModel, usedRetrieval, retrievalMode, referenceCount, groundingLevel, groundingLabel, groundingHint, citationSummary, guardReason, usedN8n, n8nWorkflowCode, n8nRoute, n8nTraceId, n8nResponseType, n8nResponseMode, n8nContractVersion, n8nLatencyMs, fallbackApplied, warnings, modelCompletionStatus, modelWasIncomplete, modelContinuationUsed, modelContinuationCount, requestedMaxOutputTokens, knowledgeRetrievalDiagnosis, runtimePromptTrace, n8nResponseData, n8nResponseMeta, guidedFaqOptions, answerSourceType, answerSourceQuestion, answerCandidateRequired, answerCandidates, guidedFaqTrailForMessage, guidedFaqRunId, normalizedGuidedFaqActive);
+        assistantRecord.createdAt = normalizedMessageCreatedAt || Date.now();
+        this.conversationExportRecords.push(assistantRecord);
+        this.addPersistentMessageRecord(assistantRecord);
+        if (isGuidedFaqResponse && nextGuidedFaqOptions.length === 0 && !shouldKeepLatestGuidedOptionsForReselect && !historyReselectMode) this.activeGuidedFaqTrail = [];
         this.persistConversationState();
       }
+      this.syncConversationExportButton();
     }
 
-    async sendFeedback(messageId, isHelpful, controls) {
+    async sendFeedback(messageId, isHelpful, controls, feedbackText) {
       if (!this.sessionId || !messageId) return;
       const goodBtn = controls && controls.goodBtn ? controls.goodBtn : null;
       const badBtn = controls && controls.badBtn ? controls.badBtn : null;
-      const buttons = [goodBtn, badBtn].filter(Boolean);
+      const feedbackTextarea = controls && controls.feedbackTextarea ? controls.feedbackTextarea : null;
+      const feedbackSubmitBtn = controls && controls.feedbackSubmitBtn ? controls.feedbackSubmitBtn : null;
+      const feedbackCancelBtn = controls && controls.feedbackCancelBtn ? controls.feedbackCancelBtn : null;
+      const buttons = [goodBtn, badBtn, feedbackSubmitBtn, feedbackCancelBtn].filter(Boolean);
+      const normalizedFeedbackText = String(feedbackText || '').trim().slice(0, 1000);
       if (buttons.length) {
         buttons.forEach((btn) => {
           btn.disabled = true;
           btn.classList.add('is-submitting');
         });
       }
+      if (feedbackTextarea) feedbackTextarea.disabled = true;
       try {
         await apiFetch(this.config.apiBase, this.config.feedbackEndpoint, {
           method: 'POST',
@@ -3930,28 +6423,32 @@
             messageId,
             isHelpful,
             feedbackType: isHelpful ? 'HELPFUL' : 'NEEDS_IMPROVEMENT',
-            feedbackText: null
+            feedbackText: normalizedFeedbackText || null
           })
         });
         this.setStatus('已收到你的回饋。', { tone: 'success' });
+        if (controls && controls.feedbackLabel) controls.feedbackLabel.textContent = '已收到你的回饋，謝謝。';
+        if (controls && controls.feedbackEditor) controls.feedbackEditor.hidden = true;
+        if (controls && controls.feedback) controls.feedback.classList.remove('is-editing');
         if (goodBtn && badBtn) {
           const selectedBtn = isHelpful ? goodBtn : badBtn;
           const otherBtn = isHelpful ? badBtn : goodBtn;
-          selectedBtn.disabled = false;
           selectedBtn.classList.remove('is-submitting');
           selectedBtn.classList.add('is-selected');
           selectedBtn.setAttribute('aria-pressed', 'true');
+          selectedBtn.disabled = true;
           otherBtn.classList.remove('is-submitting', 'is-selected');
           otherBtn.setAttribute('aria-pressed', 'false');
           otherBtn.disabled = true;
         }
+        [feedbackSubmitBtn, feedbackCancelBtn].filter(Boolean).forEach((btn) => btn.classList.remove('is-submitting'));
       } catch (_) {
         this.setStatus('回饋送出失敗。', { tone: 'error', duration: 5000 });
         buttons.forEach((btn) => {
           btn.disabled = false;
           btn.classList.remove('is-submitting');
-          btn.setAttribute('aria-pressed', 'false');
         });
+        if (feedbackTextarea) feedbackTextarea.disabled = false;
       }
     }
 
@@ -3965,10 +6462,27 @@
         this.sendBtnEl.classList.toggle('is-busy', !!isBusy);
         this.sendBtnEl.setAttribute('aria-disabled', isBusy ? 'true' : 'false');
       }
+      if (this.headerResetBtnEl) {
+        this.headerResetBtnEl.disabled = !!isBusy;
+        this.headerResetBtnEl.classList.toggle('is-disabled', !!isBusy);
+        this.headerResetBtnEl.setAttribute('aria-disabled', isBusy ? 'true' : 'false');
+      }
       if (this.inputResetBtnEl) {
         this.inputResetBtnEl.disabled = !!isBusy;
         this.inputResetBtnEl.classList.toggle('is-disabled', !!isBusy);
         this.inputResetBtnEl.setAttribute('aria-disabled', isBusy ? 'true' : 'false');
+      }
+      this.syncQuestionHistoryControls();
+      if (this.conversationDrawerBtnEl) {
+        this.conversationDrawerBtnEl.disabled = !!isBusy;
+        this.conversationDrawerBtnEl.classList.toggle('is-disabled', !!isBusy);
+        this.conversationDrawerBtnEl.setAttribute('aria-disabled', isBusy ? 'true' : 'false');
+      }
+      if (this.conversationDrawerEl) {
+        this.conversationDrawerEl.querySelectorAll('button').forEach((btn) => {
+          btn.disabled = !!isBusy;
+          btn.classList.toggle('is-disabled', !!isBusy);
+        });
       }
       if (this.suggestionsEl) {
         this.suggestionsEl.querySelectorAll('button').forEach((btn) => {
@@ -3976,6 +6490,8 @@
           btn.classList.toggle('is-disabled', !!isBusy);
         });
       }
+      this.syncGuidedFaqStatusBar();
+      this.syncConversationExportButton();
     }
 
     attachDisclosureBehavior(detailsEl) {
@@ -4002,14 +6518,17 @@
       item.setAttribute('role', 'status');
       item.setAttribute('aria-live', 'polite');
       const shell = createEl('div', 'ai-assistant-widget-assistant-shell');
-      const badge = createEl('div', 'ai-assistant-widget-assistant-badge');
-      badge.innerHTML = '<span>' + buildBrandShort(this.config) + '</span>';
-      shell.appendChild(badge);
+      const badge = buildAssistantAvatar(this.config);
+      if (badge) shell.appendChild(badge);
+      else shell.classList.add('without-assistant-avatar');
 
       const block = createEl('div', 'ai-assistant-widget-answer-block ai-assistant-widget-answer-block-pending');
-      const top = createEl('div', 'ai-assistant-widget-answer-topbar');
-      top.appendChild(createEl('div', 'ai-assistant-widget-answer-kicker', '回答'));
-      block.appendChild(top);
+      // v28.6.19.20.29.1.0.9：等待回答狀態沿用同一識別規則；有 AI 頭像時不重複顯示「回答」kicker。
+      if (this.config.showAssistantAvatar === false) {
+        const top = createEl('div', 'ai-assistant-widget-answer-topbar');
+        top.appendChild(createEl('div', 'ai-assistant-widget-answer-kicker', '回答'));
+        block.appendChild(top);
+      }
 
       const typing = createEl('div', 'ai-assistant-widget-typing');
       const typingTop = createEl('div', 'ai-assistant-widget-typing-top');
@@ -4097,6 +6616,22 @@
       if (!this.rootEl || !this.rootEl.classList.contains('open')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
+        if (this.experienceFeedbackEl && !this.experienceFeedbackEl.hidden) {
+          this.closeExperienceFeedbackDialog();
+          return;
+        }
+        if (this.isHeaderMoreMenuOpen()) {
+          this.closeHeaderMoreMenu(true);
+          return;
+        }
+        if (this.conversationDrawerEl && !this.conversationDrawerEl.hidden) {
+          this.closeConversationDrawer();
+          return;
+        }
+        if (this.resetConfirmEl && !this.resetConfirmEl.hidden) {
+          this.closeResetConfirmation(false);
+          return;
+        }
         this.close();
         return;
       }
@@ -4174,9 +6709,8 @@
       const nativeActive = this.isWidgetFullscreenElement(fsEl);
       const fallbackActive = !!(this.rootEl && this.rootEl.classList.contains('is-fullscreen-fallback'));
       const active = nativeActive || fallbackActive;
-      setIconOrText(this.fullscreenBtnEl, active ? 'fa-solid fa-compress' : 'fa-solid fa-expand', active ? '退出全螢幕' : '全螢幕');
-      this.fullscreenBtnEl.title = active ? '退出全螢幕' : '全螢幕';
-      this.fullscreenBtnEl.setAttribute('aria-label', active ? '退出全螢幕' : '全螢幕');
+      const fullscreenLabel = active ? '退出全螢幕' : '全螢幕';
+      setSvgMenuItemIcon(this.fullscreenBtnEl, active ? INLINE_ICON_PATHS.compress : INLINE_ICON_PATHS.expand, fullscreenLabel);
       this.fullscreenBtnEl.setAttribute('aria-pressed', active ? 'true' : 'false');
       if (this.rootEl) {
         this.rootEl.classList.toggle('is-native-fullscreen-active', nativeActive);
@@ -4349,6 +6883,9 @@
       this.rootEl.classList.remove('is-empty-entrance-active');
       this.rootEl.classList.remove('is-empty-entrance-preparing');
       this.closeResetConfirmation(false);
+      this.closeExperienceFeedbackDialog(false);
+      this.closeConversationDrawer();
+      this.closeHeaderMoreMenu(false);
       this.rootEl.classList.remove('open');
       if (this.launcherEl) {
         this.launcherEl.classList.remove('hidden-when-open');
@@ -4413,6 +6950,12 @@
       hasCustomPlaceholder: hasDatasetText('placeholder'),
       primaryColor: ds.primaryColor || DEFAULTS.primaryColor,
       hasCustomPrimaryColor: hasDatasetText('primaryColor'),
+      userMessageBackgroundColor: ds.userMessageBackgroundColor || DEFAULTS.userMessageBackgroundColor,
+      hasCustomUserMessageBackgroundColor: hasDatasetText('userMessageBackgroundColor'),
+      answerBlockMaxWidthPercent: ds.answerBlockMaxWidthPercent || DEFAULTS.answerBlockMaxWidthPercent,
+      hasCustomAnswerBlockMaxWidthPercent: hasDatasetText('answerBlockMaxWidthPercent'),
+      guidedFaqNavigationMode: ds.guidedFaqNavigationMode || DEFAULTS.guidedFaqNavigationMode,
+      hasCustomGuidedFaqNavigationMode: hasDatasetText('guidedFaqNavigationMode'),
       launcherIcon: ds.launcherIcon || DEFAULTS.launcherIcon,
       hasCustomLauncherIcon: hasDatasetText('launcherIcon'),
       launcherPosition: ds.launcherPosition || DEFAULTS.launcherPosition,
@@ -4469,6 +7012,16 @@
       hasCustomVisibleAnswerTypes: hasDatasetText('visibleAnswerTypes'),
       answerCandidateLimit: ds.answerCandidateLimit || DEFAULTS.answerCandidateLimit,
       hasCustomAnswerCandidateLimit: hasDatasetText('answerCandidateLimit'),
+      conversationPersistenceEnabled: parseOptionalBoolean(ds.conversationPersistenceEnabled, DEFAULTS.conversationPersistenceEnabled),
+      hasCustomConversationPersistenceEnabled: hasDatasetBoolean('conversationPersistenceEnabled'),
+      conversationPersistenceHours: ds.conversationPersistenceHours || DEFAULTS.conversationPersistenceHours,
+      hasCustomConversationPersistenceHours: hasDatasetText('conversationPersistenceHours'),
+      conversationPersistenceMaxMessages: ds.conversationPersistenceMaxMessages || DEFAULTS.conversationPersistenceMaxMessages,
+      hasCustomConversationPersistenceMaxMessages: hasDatasetText('conversationPersistenceMaxMessages'),
+      multiConversationEnabled: parseOptionalBoolean(ds.multiConversationEnabled, DEFAULTS.multiConversationEnabled),
+      hasCustomMultiConversationEnabled: hasDatasetBoolean('multiConversationEnabled'),
+      conversationHistoryMaxItems: ds.conversationHistoryMaxItems || DEFAULTS.conversationHistoryMaxItems,
+      hasCustomConversationHistoryMaxItems: hasDatasetText('conversationHistoryMaxItems'),
       launcherBehavior: ds.launcherBehavior || DEFAULTS.launcherBehavior,
       hasCustomLauncherBehavior: hasDatasetText('launcherBehavior'),
       themeMode: ds.themeMode || DEFAULTS.themeMode,
