@@ -1091,12 +1091,8 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
       </div>
     </div>
     
-    <div class="login-form-group">
-      <label>身分證字號 <span style="color:var(--danger)">*</span></label>
-      <input type="text" class="login-input" id="login-id" placeholder="請輸入身分證字號" maxlength="10" oninput="validateLoginId(this)">
-      <div class="login-error-msg" id="login-id-error" style="display:none">
-        <span><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a1 1 0 0 0 .86 1.5h18.64a1 1 0 0 0 .86-1.5L13.71 3.86a1 1 0 0 0-1.72 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="16.5" r="0.9" fill="currentColor" stroke="none"/></svg></span> <span id="login-id-error-text">身分證字號格式不正確，請重新輸入</span>
-      </div>
+    <div class="login-form-group" id="login-default-acct" style="text-align:center;font-size:calc(13px * var(--font-scale));color:var(--text-secondary);background:var(--bg-secondary,#f5f7fa);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+      原型示範：免輸入身分證字號，點選登入方式後按「登入系統」，即以預設帳號 <b style="color:var(--text-primary)">系統管理員</b> 進入系統
     </div>
     
     <button class="btn-login" onclick="doLogin()">
@@ -5746,15 +5742,21 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
         <span class="breadcrumb-item">系統管理</span><span class="breadcrumb-sep">›</span>
         <span class="breadcrumb-item current">首頁區塊管理</span></div>
       <div class="page-header">
-        <div><div class="page-title">首頁區塊管理</div><div class="page-subtitle">設定首頁儀表板各區塊的顯示開關與排列順序，並管理業務統計卡、業務模組卡之連結頁面與快速操作按鈕，另可設定全系統色系（標題列、側欄、按鈕、頁面底色與登入頁）；儲存後即時套用至使用者首頁與全系統</div></div>
-        <div class="page-actions">
+        <div><div class="page-title">首頁區塊管理</div>
+		<!-- 
+		<div class="page-subtitle">設定首頁儀表板各區塊的顯示開關與排列順序，並管理業務統計卡、業務模組卡之連結頁面與快速操作按鈕，另可設定全系統色系（標題列、側欄、按鈕、頁面底色與登入頁）；儲存後即時套用至使用者首頁與全系統</div>
+		-->
+		</div>
+		<div class="page-actions">
           <button class="btn btn-outline" onclick="hbReset()">還原系統預設</button>
           <button class="btn btn-outline" onclick="hbCancel()">取消變更</button>
           <button class="btn btn-gold" onclick="hbSave()">儲存並套用</button>
         </div>
       </div>
       <div class="dirty-bar" id="hb-dirty">⚠ 尚有未儲存的變更，請按「儲存並套用」使首頁與色系生效</div>
-      <div class="card" id="hb-theme-card" style="margin-bottom:16px"></div>
+      <!--
+	  <div class="card" id="hb-theme-card" style="margin-bottom:16px"></div>
+	  -->
       <div class="menu-layout">
         <div class="card">
           <div class="card-header"><div><div class="card-title">區塊清單</div><div class="card-subtitle" id="hb-stat"></div></div>
@@ -5762,6 +5764,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
           <div id="hb-tree"></div>
           <div class="form-hint" style="margin-top:12px">※ 「業務統計卡」與「業務模組卡」可展開設定各卡片之顯示、順序與連結頁面；模組卡可自訂最多 4 顆快速操作按鈕（名稱、連結頁面、順序）。<br>※ 按鈕與卡片之連結目標若超出登入者之功能權限，該按鈕或卡片仍會自動隱藏；「系統異常告警」統計卡固定為捲動至告警彙整區。<br>※ 「待辦與提醒」與「系統公告」為並列排版，移動順序時視為同一列。</div>
         </div>
+		<!--
         <div class="sb-preview-wrap">
           <div class="card" style="padding:14px">
             <div class="card-title" style="margin-bottom:2px">首頁版面預覽</div>
@@ -5769,6 +5772,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
             <div class="hbp" id="hb-preview"></div>
           </div>
         </div>
+		-->
       </div>
     </div>
 
@@ -7203,6 +7207,7 @@ function setLoginIdError(show, message) {
   const input = document.getElementById('login-id');
   const err = document.getElementById('login-id-error');
   const errText = document.getElementById('login-id-error-text');
+  if (!input || !err) return;
   if (show) {
     input.classList.add('error');
     if (message) errText.textContent = message;
@@ -7228,23 +7233,10 @@ function validateLoginId(input) {
   return isValid;
 }
 
+// 原型示範：登入不需輸入身分證字號，預設以「系統管理員」帳號登入
+const LOGIN_DEFAULT_ID = 'Z999999999';
 function doLogin() {
-  const idInput = document.getElementById('login-id');
-  const id = idInput.value.trim();
-
-  if (!id) {
-    setLoginIdError(true, '請輸入身分證字號');
-    idInput.focus();
-    return;
-  }
-
-  if (!ID_FORMAT_REGEX.test(id)) {
-    setLoginIdError(true, '身分證字號格式不正確，第1碼須為大寫英文字母，後面須接9碼數字（共10碼），請重新輸入');
-    idInput.focus();
-    return;
-  }
-
-  setLoginIdError(false);
+  if (typeof PERM_CUR !== 'undefined' && typeof PERM_ADMIN !== 'undefined') PERM_CUR = PERM_ADMIN;
   document.getElementById('login-page').style.opacity = '0';
   document.getElementById('login-page').style.transition = 'opacity 0.5s';
   setTimeout(() => {
@@ -10551,13 +10543,15 @@ function shRenderFront() {
 
 /* ---- 功能表管理 ---- */
 const MC = {meta: {}, secs: [], applied: null, draft: null, open: {}, locked: ['dashboard', 'admin', 'admin-menu-config']};
+/* 預設不顯示之功能選單（可於「系統管理 › 功能表管理」重新開啟）：外部資料交換、溢領管理 */
+const MC_DEFAULT_HIDDEN = ['extdata', 'overflow'];
 function mcBuild() {
   document.querySelectorAll('#sidebar > .sidebar-section').forEach(sec => {
     const cfgSec = {label: sec.querySelector('.sidebar-section-label').textContent.trim(), el: sec, items: []};
     sec.querySelectorAll(':scope > .sidebar-item').forEach(el => {
       const sub = el.nextElementSibling && el.nextElementSibling.classList.contains('sidebar-submenu') ? el.nextElementSibling : null;
       const key = sub ? el.id.replace('menu-', '') : (el.getAttribute('onclick').match(/navigateTo\('([^']+)'\)/) || [])[1];
-      const item = {key, visible: true, children: []};
+      const item = {key, visible: !MC_DEFAULT_HIDDEN.includes(key), children: []};
       MC.meta[key] = {name: el.querySelector('.sidebar-item-text').textContent.trim(), icon: el.querySelector('.sidebar-item-icon').innerHTML, el, sub, section: cfgSec.label};
       if (sub) sub.querySelectorAll(':scope > .sidebar-sub-item').forEach(c => {
         const k = c.getAttribute('onclick').match(/navigateTo\('([^']+)'\)/)[1];
@@ -10621,7 +10615,7 @@ function mcSave() { MC.applied = JSON.parse(JSON.stringify(MC.draft)); mcApply(M
 function mcCancel() { MC.draft = JSON.parse(JSON.stringify(MC.applied)); mcRender(); }
 function mcReset() { if (!confirm('確定還原為系統預設的功能表順序與顯示？')) return; MC.draft = JSON.parse(MC.def); mcRender(); showToast('warning', '已還原預設', '請按「儲存並套用」使前端生效'); }
 
-mcBuild(); shRenderAdmin(); shRenderFront();
+mcBuild(); mcApply(MC.applied); shRenderAdmin(); shRenderFront();
 const _navV11 = navigateTo;
 navigateTo = function (id) {
   _navV11(id);
@@ -12949,6 +12943,7 @@ navigateTo=function(id){_navDash(id);if(id==='dashboard')dashRender();if(id==='m
 window.addEventListener('load',function(){dashRender();dashMonthlyRender();annRender();});
 </script>
 
+<!--
 <script
   src="./widget/widget-loader.js?v=28.6.19.19.296"
   data-ai-assistant-widget="true"
@@ -12956,6 +12951,7 @@ window.addEventListener('load',function(){dashRender();dashMonthlyRender();annRe
   data-api-base="https://www.geosmart.tw/AiAssistantPlatformApi"
   data-site-code="fms-site"
   data-assistant-code="fms-assistant"></script>
+-->
 
 <script>
 /* ===== V22：止付作業子系統（入口／案件登錄與檢核／文件產製／發文資訊索引） ===== */
@@ -14810,10 +14806,7 @@ selectLoginMethod = function (el, m) { LOGIN_METHOD = m; _selLM30(el, m); };
 const _doLogin30 = doLogin;
 doLogin = function () {
   if (LOGIN_METHOD === 'ic') return _doLogin30();
-  const inp = document.getElementById('login-id'), id = inp.value.trim().toUpperCase();
-  if (!id) { setLoginIdError(true, '請輸入身分證字號'); inp.focus(); return; }
-  if (!ID_FORMAT_REGEX.test(id)) { setLoginIdError(true, '身分證字號格式不正確，第1碼須為大寫英文字母，後面須接9碼數字（共10碼），請重新輸入'); inp.focus(); return; }
-  setLoginIdError(false); mncOpen(LOGIN_METHOD, id);
+  mncOpen(LOGIN_METHOD, LOGIN_DEFAULT_ID);
 };
 const MNC = { mode: 'barcode', id: '', left: 120, tm: [], tick: null, step: 1, tries: 0, ptries: 0, pin: '', code: '', sess: '', alive: false };
 const mncM = id => id.slice(0, 3) + '****' + id.slice(7);
@@ -14831,7 +14824,7 @@ function mncQR(seed) {
 function mncOpen(mode, id) {
   mncClear(); Object.assign(MNC, { mode, id, alive: true, tries: 0, ptries: 0, pin: '' });
   mncEl('mnc-modal').style.display = 'flex';
-  mncEl('mnc-sub').textContent = (mode === 'barcode' ? '行動自然人憑證（條碼掃描）' : '行動自然人憑證（推播通知）') + '・身分證字號 ' + mncM(id);
+  mncEl('mnc-sub').textContent = (mode === 'barcode' ? '行動自然人憑證（條碼掃描）' : '行動自然人憑證（推播通知）') + '・預設帳號：系統管理員（' + mncM(id) + '）';
   mncGen();
 }
 function mncClear() { MNC.tm.forEach(clearTimeout); MNC.tm = []; if (MNC.tick) clearInterval(MNC.tick); MNC.tick = null; }
@@ -14864,7 +14857,7 @@ function mncDone() {
   mncStep(5); mncStatus('ok', '驗證通過，正在登入系統…'); mncClear();
   mncEl('mnc-main').innerHTML = '<div class="mnc-ok"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12.5 11 15.5 16 9"/></svg></div><div class="mnc-hint" style="font-weight:700">行動自然人憑證驗證成功</div><div class="mnc-sess">憑證序號 ' + MNC.sess + '・' + mncM(MNC.id) + '</div>';
   mncEl('mnc-timer').textContent = '--:--'; MNC.alive = true;
-  mncPhone('done'); mncT(() => { MNC.alive = false; mncEl('mnc-modal').style.display = 'none'; _doLogin30(); }, 1400);
+  mncPhone('done'); mncT(() => { MNC.alive = false; mncEl('mnc-modal').style.display = 'none'; _doLogin30(); if (typeof mncAfterLogin === 'function') mncAfterLogin(); }, 1400);
 }
 /* ---- 手機畫面 ---- */
 function mncPhone(sc) {
@@ -15746,9 +15739,11 @@ const _origLogout = doLogout;
 doLogout = function () { if (V.$('app').style.display !== 'none' && !SESS._out) { V.audit('AUTH-OUT', '登入驗證', '系統登出', '-', '已登入', '已登出', ['原因：使用者主動登出']); } _origLogout(); };
 const _origLogin = doLogin;
 doLogin = function () {
-  const id = V.$('login-id').value.trim(); _origLogin();
-  if (ID_FORMAT_REGEX.test(id)) { SESS.left = SESS.limit; setTimeout(() => V.audit('AUTH-IN', '登入驗證', '系統登入', '-', '-', '登入成功', ['登入方式：' + (typeof LOGIN_METHOD !== 'undefined' ? ({ ic: '自然人憑證', barcode: '行動自然人憑證（條碼）', push: '行動自然人憑證（推播）' }[LOGIN_METHOD] || LOGIN_METHOD) : '自然人憑證'), '登入對象：' + V.mask(id)]), 700); }
+  const id = LOGIN_DEFAULT_ID; _origLogin();
+  if (LOGIN_METHOD === 'ic') { SESS.left = SESS.limit; setTimeout(() => V.audit('AUTH-IN', '登入驗證', '系統登入', '-', '-', '登入成功', ['登入方式：' + (typeof LOGIN_METHOD !== 'undefined' ? ({ ic: '自然人憑證', barcode: '行動自然人憑證（條碼）', push: '行動自然人憑證（推播）' }[LOGIN_METHOD] || LOGIN_METHOD) : '自然人憑證'), '登入對象：系統管理員（' + V.mask(id) + '）']), 700); }
 };
+
+function mncAfterLogin() { SESS.left = SESS.limit; setTimeout(() => V.audit('AUTH-IN', '登入驗證', '系統登入', '-', '-', '登入成功', ['登入方式：' + ({ barcode: '行動自然人憑證（條碼）', push: '行動自然人憑證（推播）' }[LOGIN_METHOD] || LOGIN_METHOD), '登入對象：系統管理員（' + V.mask(LOGIN_DEFAULT_ID) + '）']), 700); }
 
 /* ---------- E. Ctrl+K 快速搜尋功能 ---------- */
 (function () {
