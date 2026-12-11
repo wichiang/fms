@@ -2156,7 +2156,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
         <div class="form-hint" style="margin-top:10px">原型示範身分證字號（點選帶入）：
           <a class="sp-chip-link" onclick="spRegDemo('A123456789')">A123456789 單筆正常</a>
           <a class="sp-chip-link" onclick="spRegDemo('K234567890')">K234567890 2筆待撥</a>
-          <a class="sp-chip-link" onclick="spRegDemo('B234567890')">B234567890 已建案（重複）</a>
+          <a class="sp-chip-link" onclick="spRegDemo('B234560123')">B234560123 已建案（重複）</a>
           <a class="sp-chip-link" onclick="spRegDemo('H890123456')">H890123456 資料缺漏</a>
           <a class="sp-chip-link" onclick="spRegDemo('U201234567')">U201234567 條件不符</a>
           <a class="sp-chip-link" onclick="spRegDemo('T200000001')">T200000001 無未撥付</a>
@@ -2288,8 +2288,8 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
       
       <div class="filter-bar">
         <div class="filter-row">
-          <div class="filter-group"><div class="filter-label">止付日期起</div><input type="text" class="filter-control" value="113/11/01"></div>
-          <div class="filter-group"><div class="filter-label">止付日期迄</div><input type="text" class="filter-control" value="113/12/10"></div>
+          <div class="filter-group"><div class="filter-label">止付日期起</div><input type="text" class="filter-control" id="sp-trk-d1" value="113/11/01" placeholder="113/11/01"></div>
+          <div class="filter-group"><div class="filter-label">止付日期迄</div><input type="text" class="filter-control" id="sp-trk-d2" value="113/12/10" placeholder="113/12/10"></div>
           <div class="filter-group"><div class="filter-label">承辦人</div><select class="filter-control" id="sp-trk-by"><option>全部</option><option>王大明</option><option>李小華</option></select></div>
           <div class="filter-group"><div class="filter-label">止付結果</div><select class="filter-control" id="sp-trk-res"><option>全部</option><option>成功</option><option>失敗</option><option>未回饋</option><option>未明確</option></select></div>
           <button class="btn btn-primary btn-sm" style="align-self:flex-end" onclick="spTrkRender(true)">查詢</button>
@@ -3654,8 +3654,8 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
             <label class="form-label">定撥年度</label>
             <select class="form-control" id="exec-year">
               <option>115</option>
-              <option selected>114</option>
-              <option>113</option>
+              <option>114</option>
+              <option selected>113</option>
             </select>
           </div>
           <div class="form-group">
@@ -3668,7 +3668,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
             </select>
           </div>
           <div class="form-group" style="display:flex;align-items:flex-end">
-            <div class="form-hint" style="margin:0" id="exec-month-hint">已選定 114 年 12 月，可分別執行下方各類定撥程式。</div>
+            <div class="form-hint" style="margin:0" id="exec-month-hint">已選定 113 年 12 月，可分別執行下方各類定撥程式。</div>
           </div>
         </div>
       </div>
@@ -4604,15 +4604,15 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
             </thead>
             <tbody>
               <tr>
-                <td class="masked">F678***901</td><td>李〇蘭</td><td>47/03/12</td><td>分月退</td><td>公務人員</td><td>113/12/15</td><td>NT$ 3,772</td><td>臺北市政府</td>
+                <td class="masked">F678***901</td><td>李Ｏ蘭</td><td>47/03/12</td><td>分月退</td><td>公務人員</td><td>113/12/15</td><td>NT$ 3,772</td><td>臺北市政府</td>
                 <td><span class="badge badge-warning">撥付金額不一致</span></td>
               </tr>
               <tr>
-                <td class="masked">A123***456</td><td>王〇明</td><td>52/07/25</td><td>一次退</td><td>公務人員</td><td>113/12/15</td><td>NT$ 128,400</td><td>高雄市政府</td>
+                <td class="masked">A123***456</td><td>王Ｏ明</td><td>52/07/25</td><td>一次退</td><td>公務人員</td><td>113/12/15</td><td>NT$ 128,400</td><td>高雄市政府</td>
                 <td><span class="badge badge-danger">勞保局無對應資料</span></td>
               </tr>
               <tr>
-                <td class="masked">C345***678</td><td>林〇志</td><td>55/11/03</td><td>分月退</td><td>軍職人員</td><td>113/12/15</td><td>NT$ 2,915</td><td>桃園市政府</td>
+                <td class="masked">C345***678</td><td>林Ｏ志</td><td>55/11/03</td><td>分月退</td><td>軍職人員</td><td>113/12/15</td><td>NT$ 2,915</td><td>桃園市政府</td>
                 <td><span class="badge badge-warning">身分別不一致</span></td>
               </tr>
             </tbody>
@@ -4710,9 +4710,9 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
                   <tr><th>身分證</th><th>姓名</th><th>出生日期</th><th>退休日期</th><th>退撫種類</th><th>亡故日期</th><th>領受人身分證</th><th>領受人姓名</th><th>停發註記</th><th>停發原因</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td class="masked">R123***456</td><td>陳〇忠</td><td>35/06/10</td><td>75/09/01</td><td>月退休俸</td><td>-</td><td class="masked">R234***567</td><td>陳〇華</td><td>否</td><td>-</td></tr>
-                  <tr><td class="masked">R234***567</td><td>張〇發</td><td>38/02/22</td><td>78/03/15</td><td>一次退伍金</td><td>112/05/20</td><td class="masked">R345***678</td><td>張〇美</td><td>是</td><td>亡故停發</td></tr>
-                  <tr><td class="masked">R345***678</td><td>黃〇成</td><td>40/11/05</td><td>80/01/10</td><td>月退休俸</td><td>-</td><td class="masked">R456***789</td><td>黃〇玲</td><td>否</td><td>-</td></tr>
+                  <tr><td class="masked">R123***456</td><td>陳Ｏ忠</td><td>35/06/10</td><td>75/09/01</td><td>月退休俸</td><td>-</td><td class="masked">R234***567</td><td>陳Ｏ華</td><td>否</td><td>-</td></tr>
+                  <tr><td class="masked">R234***567</td><td>張Ｏ發</td><td>38/02/22</td><td>78/03/15</td><td>一次退伍金</td><td>112/05/20</td><td class="masked">R345***678</td><td>張Ｏ美</td><td>是</td><td>亡故停發</td></tr>
+                  <tr><td class="masked">R345***678</td><td>黃Ｏ成</td><td>40/11/05</td><td>80/01/10</td><td>月退休俸</td><td>-</td><td class="masked">R456***789</td><td>黃Ｏ玲</td><td>否</td><td>-</td></tr>
                 </tbody>
               </table>
               </div>
@@ -4777,7 +4777,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
                   <button class="btn btn-outline-primary btn-sm" onclick="event.stopPropagation();triggerFileInput('mohw-file-input')">選擇檔案</button>
                 </div>
               </div>
-              <input type="file" id="mohw-file-input" accept=".txt,.csv" style="display:none" onchange="displayChosenFile(this,'mohw-file-chip');mohwSupplement()">
+              <input type="file" id="mohw-file-input" accept=".txt,.csv" style="display:none" onchange="displayChosenFile(this,'mohw-file-chip');mohwSuppConfirm(this)">
             </div>
           </div>
 
@@ -5064,7 +5064,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
               ③ <b>報表引擎層</b>：僅處理版面，與使用者介面無關。<br>
               未來開放領受人前台自查，只需新增「領受人本人」主體（範圍限本人、登入需身分驗證），不需更動報表引擎；上方權限選項已可模擬此模式。
             </div>
-            <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:600">目前查詢服務請求內容（示意）</summary><pre id="qr-api" style="font-size:12px;background:#f5f7fa;padding:8px;border-radius:4px;overflow:auto;margin-top:6px"></pre></details>
+            <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:600">目前查詢服務請求內容（示意）</summary><pre id="qr-api" class="pii-raw" style="font-size:12px;background:#f5f7fa;padding:8px;border-radius:4px;overflow:auto;margin-top:6px"></pre></details>
           </div>
         </div>
 
@@ -5079,7 +5079,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
                 <button class="btn btn-outline btn-sm" onclick="qrPrintLast()">列印</button>
               </div>
             </div>
-            <div id="qr-preview" class="qr-paper cns-font"></div>
+            <div id="qr-preview" class="qr-paper cns-font pii-raw"></div>
           </div>
           <div class="card" style="margin-bottom:16px">
             <div class="card-title" style="margin-bottom:8px">報表產製紀錄</div>
@@ -5533,12 +5533,12 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
     <script>
     (function(){
       const T={'AUTH-IN':['登入成功','primary'],'AUTH-FAIL':['登入失敗','danger'],'AUTH-OUT':['登出／逾時','secondary'],'DATA-C':['新增','success'],'DATA-U':['修改','warning'],'DATA-D':['刪除／註銷','danger'],'DATA-R':['查詢','info'],'DATA-BQ':['批次查詢','info'],'OUT-X':['匯出／下載','success'],'OUT-P':['列印','success'],'OUT-UNM':['解除遮罩','danger'],'FLOW-REV':['覆核／核准','primary'],'FLOW-RET':['退回','warning'],'EXEC-B':['批次執行','secondary'],'IF-IN':['介接收送','secondary'],'PERM-C':['權限異動','warning'],'ACCT-C':['帳號異動','warning'],'SIM-S':['模擬登入','secondary'],'SIM-E':['模擬結束','secondary'],'CFG-U':['系統設定','warning'],'AUDIT-R':['稽核查閱','primary'],'SEC-DENY':['越權嘗試','danger']};
-      const MODS=['登入驗證','課稅管理','直撥登錄','定撥作業','調薪作業','外部資料交換','溢領管理','止付作業','給與支領查詢','系統管理'];
+      const MODS=['登入驗證','課稅管理','直撥登錄','定撥作業','調薪作業','外部資料交換','溢領管理','止付作業','給與支領查詢','函釋查詢','系統管理'];
       const ROLES=['最高管理者','單位管理者','業務組主辦人','承辦人員','查詢人員','稽核人員','系統'];
       const R=(t,u,ro,ty,mo,fn,ob,bf,af,ip,rs,dt)=>({t,u,ro,ty,mo,fn,ob,bf,af,ip,rs,dt});
       let LOG=[
         R('113/12/10 11:02:40','鄭佩珊','稽核人員','AUDIT-R','系統管理','稽核日誌查詢','-','-','條件：113/12/01～113/12/10','192.168.1.150','成功',['查閱者：鄭佩珊（基金稽核科）','查詢條件：113/12/01～113/12/10，類型：全部','查閱行為本身亦留存稽核紀錄（稽核之稽核）']),
-        R('113/12/10 10:45:23','王大明','承辦人員','DATA-C','溢領管理','溢領控管','OVF-113-0892','-','已建立','192.168.1.101','成功',['案件編號：OVF-113-0892','領受人：陳＊麗（B234***890，已遮罩）','溢領期間：113/10～113/11；金額：NT$ 137,000','溢領原因：亡故後繼續撥付']),
+        R('113/12/10 10:45:23','王大明','承辦人員','DATA-C','溢領管理','溢領控管','OVF-113-0892','-','已建立','192.168.1.101','成功',['案件編號：OVF-113-0892','領受人：陳＊麗（B234***123，已遮罩）','溢領期間：113/11～113/11；金額：NT$ 68,500','溢領原因：亡故後繼續撥付']),
         R('113/12/10 10:20:05','陳志明','單位管理者','FLOW-REV','直撥登錄','科長核符作業','DIR-113-0044','待核符','核符通過','192.168.1.103','成功',['申請人：王大明；覆核人：陳志明（申請人與覆核人不同人）','覆核意見：資料相符，同意核符']),
         R('113/12/10 10:05:51','吳宗翰','查詢人員','OUT-UNM','給與支領查詢','彈性報表','QR-113-0312','已遮罩','解除：身分證字號','192.168.1.115','成功',['報表編號：QR-113-0312','解除欄位：身分證字號；對象筆數：35','用途：函復機關查核','解除遮罩事件同步留存於稽核日誌']),
         R('113/12/10 09:58:12','王大明','承辦人員','SEC-DENY','系統管理','使用者管理','-','-','存取被拒絕','192.168.1.101','拒絕',['嘗試功能：admin-users（使用者管理）','原因：角色權限等級 0（無）','已通知單位管理者']),
@@ -5598,7 +5598,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
         {t:'113/12/10 03:00:12',lv:'Critical',sub:'介接服務',code:'ERR-IF-5023',msg:'介接撥付系統逾時無回應（timeout 30s）',obj:'批次排程 #20241210-01',st:'處理中',h:[['113/12/10 03:05','系統','自動建立事件並通知資訊室值班人員'],['113/12/10 03:20','林士傑','已聯繫撥付系統維運，重試中']]},
         {t:'113/12/09 14:22:47',lv:'Warning',sub:'課稅管理',code:'WRN-TAX-1187',msg:'課稅計算金額與前次差異超過±10%，已標記待複核',obj:'案件 TAX-113-1987',st:'已處理',h:[['113/12/09 15:10','王大明','複核確認為補發所致，結案']]},
         {t:'113/12/09 09:05:33',lv:'Error',sub:'溢領管理',code:'ERR-OVF-3341',msg:'撥付系統回寫支領紀錄失敗，欄位「批號」不可為空',obj:'案件 OVF-113-0879',st:'待處理',h:[]},
-        {t:'113/12/08 18:40:02',lv:'Warning',sub:'止付作業',code:'WRN-STP-0876',msg:'銀行端逾時限未回饋止付結果',obj:'吳建成 (G789***012)',st:'處理中',h:[['113/12/09 08:30','周靜怡','已函請銀行回覆']]},
+        {t:'113/12/08 18:40:02',lv:'Warning',sub:'止付作業',code:'WRN-STP-0876',msg:'銀行端逾時限未回饋止付結果',obj:'吳文雄 (G789***345)',st:'處理中',h:[['113/12/09 08:30','周靜怡','已函請銀行回覆']]},
         {t:'113/12/08 10:12:59',lv:'Critical',sub:'直撥登錄',code:'ERR-DIR-2290',msg:'公文系統介接失敗，無法取得發文字號（HTTP 503）',obj:'案件 DIR-113-0044',st:'已處理',h:[['113/12/08 11:40','林士傑','公文系統恢復，重送成功']]},
         {t:'113/12/07 02:30:15',lv:'Error',sub:'定撥作業',code:'ERR-MON-4102',msg:'銀行媒體檔筆數與總金額勾稽不符',obj:'批次 113/12 定撥',st:'待處理',h:[]},
         {t:'113/12/06 08:15:00',lv:'Warning',sub:'調薪作業',code:'WRN-SAL-0211',msg:'俸額對照檔存在未對應俸級，已略過 3 筆',obj:'調薪批次 SAL-113-02',st:'處理中',h:[['113/12/06 09:00','李小華','已通知承辦人補對照']]},
@@ -6031,6 +6031,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
               <option>全部</option>
               <option>Web Service</option>
               <option>SFTP 檔案交換</option>
+              <option>EMAIL 檔案交換</option>
               <option>資料庫連結</option>
               <option>API 介接</option>
             </select>
@@ -6109,7 +6110,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
               <td><strong>衛生福利部國民年金資料交換</strong></td>
               <td class="masked">IF-MOHW-05</td>
               <td><span class="badge badge-info">EMAIL 檔案交換</span></td>
-              <td>sftp://mohw-fs.mohw.gov.tw:22</td>
+              <td>mailto:nps-xchg@mohw.gov.tw</td>
               <td>113/12/05 09:15:20</td>
               <td><span class="badge badge-success">啟用</span></td>
               <td>
@@ -6123,7 +6124,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
               <td class="masked">IF-DGPA-06</td>
               <td><span class="badge badge-warning">SFTP 檔案交換</span></td>
               <td>sftp://pension.dgpa.gov.tw:22</td>
-              <td>113/12/20 02:10:44</td>
+              <td>113/12/09 02:10:44</td>
               <td><span class="badge badge-success">啟用</span></td>
               <td>
                 <button class="btn btn-sm btn-outline" onclick="openInterfaceModal(this)">編輯</button>
@@ -6762,6 +6763,7 @@ select.filter-control{appearance:none;background-image:url("data:image/svg+xml,%
               <option>Web Service</option>
               <option>API 介接</option>
               <option>SFTP 檔案交換</option>
+              <option>EMAIL 檔案交換</option>
               <option>資料庫連結</option>
             </select>
           </div>
@@ -8721,7 +8723,7 @@ function batchApproveSupervisor() {
   renderSupervisorQueue();
 }
 
-function cancelSupervisorApproval(caseNo) {
+function cancelSupervisorApproval_legacyV13(caseNo) {
   const c = findSupervisorCase(caseNo);
   if (!c || c.status !== 'approved') return;
   const reason = prompt('請輸入取消核准原因（必填，將併同刪除紀錄留存）：');
@@ -9468,10 +9470,8 @@ const bankChecklistDone = { '軍職類': 0, '政公教類': 0 };
 const bankChecklistTotal = { '軍職類': 12, '政公教類': 25 };
 
 function updateReportStats() {
-  document.getElementById('report-done').textContent = reportDone;
-  document.getElementById('report-fail').textContent = reportFail;
-  document.getElementById('report-running').textContent = reportRunning;
-  document.getElementById('report-pending').textContent = reportPending;
+  [['report-done', reportDone], ['report-fail', reportFail], ['report-running', reportRunning], ['report-pending', reportPending]]
+    .forEach(function (p) { var el = document.getElementById(p[0]); if (el) el.textContent = p[1]; });
 }
 
 // ===== 報表產製：一算／二算 階段切換 =====
@@ -10701,9 +10701,9 @@ function txCalc(t, I) {
   };
   const tier = (amt, sc) => {
     const a = P.t1 * yrs * sc, b = P.t2 * yrs * sc; let inc, z;
-    if (amt <= a) { inc = 0; z = '免稅'; } else if (amt <= b) { inc = (amt - a) * 0.5; z = '半稅'; } else { inc = amt - a * P.m; z = '過半全課'; }
+    if (amt <= a) { inc = 0; z = '免稅'; } else if (amt <= b) { inc = (amt - a) * 0.5; z = '半稅'; } else { inc = amt - (a + b) / 2; z = '過半全課'; }
     S('免稅上限 ' + fm(P.t1) + '×SY×A', fm(P.t1) + ' × ' + yrs + ' × ' + sc.toFixed(4), a); S('半稅上限 ' + fm(P.t2) + '×SY×A', fm(P.t2) + ' × ' + yrs + ' × ' + sc.toFixed(4), b);
-    S('一次領取退職所得應稅金額 Atax（' + z + '）', z === '過半全課' ? fm(amt) + ' － ' + fm(a) + ' × ' + P.m : z === '半稅' ? '(' + fm(amt) + ' － ' + fm(a) + ') × 0.5' : '≤ 免稅上限，Atax＝0', inc); return inc;
+    S('一次領取退職所得應稅金額 Atax（' + z + '）', z === '過半全課' ? fm(amt) + ' － (' + fm(a) + ' ＋ ' + fm(b) + ') ÷ 2' : z === '半稅' ? '(' + fm(amt) + ' － ' + fm(a) + ') × 0.5' : '≤ 免稅上限，Atax＝0', inc); return inc;
   };
   if (k === 'once93') {
     const inc = tier(once, 1);
@@ -12509,7 +12509,7 @@ function salScale(){
  <div class="page-actions"><button class="btn btn-outline-primary btn-sm" onclick="salScaleBatch()">整批產生</button></div></div>
  <div class="card"><div class="card-header"><div><div class="card-title">俸額對照檔</div><div class="card-subtitle">共 ${rows.length} 筆（依行政院歷年公告版次與折算率建立之範例）</div></div>
  <div style="display:flex;gap:8px"><select class="form-control" style="width:auto" onchange="SAL.flt=this.value;salRender('salary-scale')">${['全部',...cats].map(c=>`<option ${SAL.flt===c?'selected':''}>${c}</option>`).join('')}</select><button class="btn btn-success btn-sm" onclick="runDownload('俸額對照檔','xlsx')">匯出 Excel</button></div></div>
- <div class="table-wrapper"><table class="data-table"><thead><tr><th>俸點類別</th><th>俸點</th><th>俸額</th><th>生效日</th><th>迄日</th><th>調幅</th><th>對照說明</th><th>狀態</th><th>操作</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.r.c}</td><td>${x.r.p}</td><td style="text-align:right">${sfm(x.r.a)}</td><td>${x.r.f}</td><td>${x.r.t==='999/12/31'?'（無迄日）':x.r.t}</td><td>${x.r.r||'-'}</td><td style="font-size:12px">${x.r.n||'-'}</td><td>${sStat(x.r)}</td><td><button class="btn btn-sm btn-danger" onclick="salScaleDel(${x.i})">刪除</button></td></tr>`).join('')}</tbody></table></div></div>`;
+ <div class="table-wrapper"><table class="data-table"><thead><tr><th>俸點類別</th><th>俸點</th><th>俸額</th><th>生效日</th><th>迄日</th><th>調幅</th><th>對照說明</th><th>狀態</th><th>操作</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.r.c}</td><td>${x.r.p}</td><td style="text-align:right">${sfm(x.r.a)}</td><td>${x.r.f}</td><td>${x.r.t==='999/12/31'?'（無迄日）':x.r.t}</td><td>${x.r.r||'-'}</td><td style="font-size:12px">${x.r.n||'-'}</td><td>${sStat(x.r)}</td><td>${x.r.f<=SAL.today?'<span class="badge badge-secondary" title="已生效版次不得刪除">已生效</span>':'<button class="btn btn-sm btn-danger" onclick="salScaleDel('+x.i+')">刪除</button>'}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function salScaleAdd(){
  const c=sEl('ss-c').value,p=+sEl('ss-p').value,a=+sEl('ss-a').value,f=sEl('ss-f').value.trim(),t=sEl('ss-t').value.trim();
@@ -12895,7 +12895,7 @@ function dashRender(){
  /* 各模組統計 */
  const dir=g(()=>{const r=dirAllRows(),p=r.filter(x=>x.status==='pending'),od=p.filter(x=>dDays(x.submitTime,T)>3);return {pend:p.length,over:od.length,amt:p.reduce((a,x)=>a+x.amount,0),appr:r.filter(x=>x.status==='approved').length,canc:r.filter(x=>x.status==='cancelled').length,today:r.filter(x=>x.status==='approved'&&(x.approveTime||'').startsWith(T)).length,total:r.length};},null);
  const ovf=g(dOvf,null);
- const sp=g(()=>({run:spCount(['registered','docs','sent','overdue','unclear']),todo:spCount(['registered','docs']),wait:spCount(['sent']),over:spCount(['overdue']),unc:spCount(['unclear']),fail:spCount(['fail']),succ:SP.baseSuccess+spCount(['success']),alert:spUnacked().length,exc:SP.exc.filter(e=>e.st==='待處理').length}),null);
+ const sp=g(()=>({run:spCount(['registered','docs','sent','overdue','unclear']),todo:spCount(['registered','docs']),wait:spCount(['sent']),over:spCount(['overdue']),unc:spCount(['unclear']),fail:spCount(['fail']),succ:spMonthSucc(),alert:spUnacked().length,exc:SP.exc.filter(e=>e.st==='待處理').length}),null);
  const tx=g(()=>{const td=TXN.list.filter(c=>c.st!=='done');return {todo:td.length,over:td.filter(c=>daysSince(c.pay)>7).length,cases:TXC.list.length,pend:TXC.list.filter(c=>c.status==='註銷待覆核').length,hold:TXC.list.filter(c=>c.status==='暫緩').length};},null);
  const mo=g(dMonthly,null);
  const sal=g(()=>{const pend=SAL.adj.filter(a=>sM(a.eff,a.pay)>0&&!a.done),A=SAL.act,n=[A.chk,A.del,A.wr,A.onl,!!A.stand].filter(Boolean).length;return {pend:pend.length,n,ver:SAL.scale.filter(r=>r.t==='999/12/31').length,rec:SAL.rec.length};},null);
@@ -12943,7 +12943,7 @@ navigateTo=function(id){_navDash(id);if(id==='dashboard')dashRender();if(id==='m
 window.addEventListener('load',function(){dashRender();dashMonthlyRender();annRender();});
 </script>
 
-<!---
+<!--
 <script
   src="./widget/widget-loader.js?v=28.6.19.19.296"
   data-ai-assistant-widget="true"
@@ -12951,26 +12951,9 @@ window.addEventListener('load',function(){dashRender();dashMonthlyRender();annRe
   data-api-base="https://www.geosmart.tw/AiAssistantPlatformApi"
   data-site-code="fms-site"
   data-assistant-code="fms-assistant"></script>
-  -->
-
-
-
-<script
-  src="./widget/widget-loader.js?v=0.11.9"
-  data-ai-assistant-widget="true"
-  data-api-base="https://www.geosmart.tw/AiAssistantPlatformApi"
-  data-site-code="fms-site"
-  data-assistant-code="fms-assistant"
-  data-title="AI 助理【撫寶】"
-  data-subtitle="基金業務管理 AI 助理"
-  data-primary-color="#177D7B"
-  data-user-message-background-color="#F97B06"
-  data-show-result-count="true"
-  data-use-thousands-separator="true"></script>
+-->
 
 <script>
-
-
 /* ===== V22：止付作業子系統（入口／案件登錄與檢核／文件產製／發文資訊索引） ===== */
 const SP_ST = {
   registered: ['badge-warning', '已登錄，待產製文書'],
@@ -12999,7 +12982,7 @@ const SP_DB = {
   'K234567890': { name: '孫大偉', cat: '軍職月退', unit: '國防部', bank: '郵局', acct: '0001234-5679012', recs: [{ rid: 'PAY-1131225-0412', period: '113/12', pdate: '113/12/25', amt: 55000 }, { rid: 'PAY-1140125-0097', period: '114/01', pdate: '114/01/25', amt: 55000 }] },
   'C345678901': { name: '林志明', cat: '公務月退', unit: '新北市政府', bank: '合作金庫', acct: '006-123-007823', recs: [{ rid: 'PAY-1131225-0305', period: '113/12', pdate: '113/12/25', amt: 71000 }] },
   'D456789012': { name: '張淑芬', cat: '教職月退', unit: '行政院', bank: '第一銀行', acct: '007-456-002341', recs: [{ rid: 'PAY-1131225-0377', period: '113/12', pdate: '113/12/25', amt: 142000 }] },
-  'B234567890': { name: '陳美麗', cat: '公務月退', unit: '臺北市政府教育局', bank: '台灣銀行', acct: '012-345-004521', recs: [{ rid: 'PAY-1131225-0231', period: '113/12', pdate: '113/12/25', amt: 68500 }] },
+  'B234560123': { name: '陳美麗', cat: '公務月退', unit: '臺北市政府教育局', bank: '台灣銀行', acct: '012-345-004521', recs: [{ rid: 'PAY-1131225-0231', period: '113/12', pdate: '113/12/25', amt: 68500 }] },
   'H890123456': { name: '趙麗華', cat: '公務月退', unit: '臺北市政府教育局', bank: '', acct: '', recs: [{ rid: 'PAY-1131225-0560', period: '113/12', pdate: '113/12/25', amt: 61000 }] },
   'U201234567': { name: '吳淑貞', cat: '一次退休金', unit: '臺北市政府', bank: '台灣銀行', acct: '012-777-001122', recs: [{ rid: 'PAY-1131230-0021', period: '113/12', pdate: '113/12/30', amt: 1850000 }] },
   'X234567891': { name: '魏明德', cat: '公務月退', unit: '桃園市政府', bank: '台灣銀行', acct: '012-880-003355', direct: true, recs: [{ rid: 'PAY-1131225-0701', period: '113/12', pdate: '113/12/25', amt: 63000 }] },
@@ -13026,8 +13009,8 @@ const SP = {
     mk('STP-113-0026', 'W212345670', '曾國維', '公務月退', '臺北市政府', '台灣銀行', '012-560-007712', 'PAY-1131225-0606', '113/12', '113/12/25', 64500, '亡故', 'registered', '113/12/10 10:02'),
     mk('STP-113-0027', 'V288776655', '方雅琪', '公務月退', '新北市政府', '第一銀行', '007-880-004433', 'PAY-1131225-0607', '113/12', '113/12/25', 69000, '喪失資格', 'registered', '113/12/10 10:18'),
     mk('STP-113-0020', 'E567890123', '黃建國', '軍職月退', '國防部', '郵局', '0001234-5679012', 'PAY-1131225-0420', '113/12', '113/12/25', 55000, '亡故', 'docs', '113/12/09 11:30'),
-    mk('STP-113-0019', 'B234567890', '陳美麗', '公務月退', '臺北市政府教育局', '台灣銀行', '012-345-004521', 'PAY-1131225-0231', '113/12', '113/12/25', 68500, '亡故', 'sent', '113/12/05 14:23', { docNo: '府退三字第1130012031號', sentAt: '113/12/05 15:02', idxId: 'SPI-001' }),
-    mk('STP-113-0018', 'G789012345', '吳建成', '公務月退', '新北市政府', '合作金庫', '006-789-003210', 'PAY-1131225-0188B', '113/12', '113/12/25', 60500, '亡故', 'overdue', '113/12/03 10:20', { docNo: '府退三字第1130011987號', sentAt: '113/12/03 11:05', idxId: 'SPI-001' }),
+    mk('STP-113-0019', 'B234560123', '陳美麗', '公務月退', '臺北市政府教育局', '台灣銀行', '012-345-004521', 'PAY-1131225-0231', '113/12', '113/12/25', 68500, '亡故', 'sent', '113/12/05 14:23', { docNo: '府退三字第1130012031號', sentAt: '113/12/05 15:02', idxId: 'SPI-001' }),
+    mk('STP-113-0018', 'G789012345', '吳文雄', '公務月退', '新北市政府', '合作金庫', '006-789-003210', 'PAY-1131225-0188B', '113/12', '113/12/25', 60500, '亡故', 'overdue', '113/12/03 10:20', { docNo: '府退三字第1130011987號', sentAt: '113/12/03 11:05', idxId: 'SPI-001' }),
     mk('STP-113-0017', 'L122345678', '蔡明哲', '公務月退', '臺北市政府', '土地銀行', '005-122-006655', 'PAY-1131125-0912', '113/11', '113/11/25', 63000, '亡故', 'fail', '113/11/26 09:40', { docNo: '府退三字第1130011402號', sentAt: '113/11/26 10:30', idxId: 'SPI-001', fb: [{ t: '113/12/02 14:10', code: 'E001', who: '土地銀行 張先生', note: '帳戶已結清' }] }),
     mk('STP-113-0016', 'S234567891', '楊雅婷', '教職月退', '教育部', '第一銀行', '007-234-001199', 'PAY-1131125-0745', '113/11', '113/11/25', 105000, '亡故', 'fail', '113/11/25 15:10', { docNo: '府退三字第1130011388號', sentAt: '113/11/25 16:00', idxId: 'SPI-001', fb: [{ t: '113/12/01 10:25', code: 'E002', who: '第一銀行 王小姐', note: '戶名與銀行資料不符' }] }),
     mk('STP-113-0015', 'F223344556', '郭靜宜', '公務月退', '新北市政府', '台灣銀行', '012-223-004488', 'PAY-1131125-0651', '113/11', '113/11/25', 59000, '亡故', 'success', '113/11/20 10:08', { docNo: '府退三字第1130011290號', sentAt: '113/11/20 11:00', idxId: 'SPI-001', fb: [{ t: '113/11/22 09:30', code: 'R001', who: '台灣銀行 李先生', note: '' }] }),
@@ -13038,7 +13021,7 @@ const SP = {
     mk('STP-113-0010', 'M200112233', '范秀英', '教職月退', '教育部', '土地銀行', '005-200-001122', 'PAY-1131125-0999', '113/11', '113/11/25', 87000, '亡故', 'unclear', '113/12/02 10:00', { docNo: '府退三字第1130011900號', sentAt: '113/12/02 11:00', idxId: 'SPI-001', fb: [{ t: '113/12/05 15:30', code: 'U001', who: '土地銀行 值機人員', note: '銀行僅口頭表示「應已處理」，無受理編號' }] })
   ];
   SP.alerts = [
-    { id: 'WRN-STP-0876', lvl: 'danger', title: '銀行端逾時限未回饋止付結果', desc: '吳建成（G789***012）・合作金庫・登錄 113/12/03 10:20，已逾設定時限 113/12/06（3個工作日）', at: '113/12/08 18:40', no: 'STP-113-0018', go: 'case', ack: false },
+    { id: 'WRN-STP-0876', lvl: 'danger', title: '銀行端逾時限未回饋止付結果', desc: '吳文雄（G789***345）・合作金庫・登錄 113/12/03 10:20，已逾設定時限 113/12/06（3個工作日）', at: '113/12/08 18:40', no: 'STP-113-0018', go: 'case', ack: false },
     { id: 'ERR-STP-0412', lvl: 'warning', title: '銀行回饋止付失敗（E001 帳戶已結清）', desc: '蔡明哲（L122***678）・土地銀行，需重新聯繫銀行確認帳戶狀態', at: '113/12/02 14:10', no: 'STP-113-0017', go: 'case', ack: false },
     { id: 'ERR-STP-0405', lvl: 'warning', title: '銀行回饋止付失敗（E002 戶名不符）', desc: '楊雅婷（S234***891）・第一銀行，需重新聯繫銀行並核對戶名', at: '113/12/01 10:25', no: 'STP-113-0016', go: 'case', ack: false }
   ];
@@ -13087,7 +13070,7 @@ function spHist(c, act, desc) { c.hist.unshift({ t: dirNow(), act, by: SP.handle
    ===================================================================== */
 function spRenderEntry() {
   spRefreshOverdue();
-  const todo = spCount(['registered', 'docs']), fail = spCount(['fail']), over = spCount(['overdue']), succ = SP.baseSuccess + spCount(['success']);
+  const todo = spCount(['registered', 'docs']), fail = spCount(['fail']), over = spCount(['overdue']), succ = spMonthSucc();
   const un = spUnacked();
   spG('sp-alert-banner').innerHTML = un.length
     ? '<div class="sp-banner"><div><b>⚠ 系統接收到 ' + un.length + ' 則尚未處理之異常訊息</b>　逾時未回饋 ' + un.filter(a => spByNo(a.no) && spByNo(a.no).st === 'overdue').length + ' 則、銀行回饋失敗／其他 ' + (un.length - un.filter(a => spByNo(a.no) && spByNo(a.no).st === 'overdue').length) + ' 則，請承辦人及時介入處理</div><a href="javascript:void(0)" class="btn btn-danger btn-sm" onclick="spG(\'sp-alerts\').scrollIntoView({behavior:\'smooth\'})">立即查看</a></div>'
@@ -13127,7 +13110,7 @@ function spRenderEntry() {
     let act = '';
     if (c.st === 'registered' || c.st === 'docs') act = '<button class="btn btn-sm btn-primary" onclick="spGoDocs([\'' + c.no + '\'])">產製文件</button>';
     else if (c.st === 'sent' || c.st === 'overdue' || c.st === 'unclear') act = '<button class="btn btn-sm btn-primary" onclick="spFbOpen(\'' + c.no + '\')">' + (c.st === 'unclear' ? '重新確認回饋' : '登錄銀行回饋') + '</button>';
-    else if (c.st === 'fail') act = '<button class="btn btn-sm btn-outline-primary" onclick="spFbOpen(\'' + c.no + '\')">重新登錄回饋</button>' + (c.fb.length && c.fb[0].code === 'E003' ? ' <button class="btn btn-sm btn-outline-danger" onclick="navigateTo(\'overflow-single\')">轉入溢領管理</button>' : '');
+    else if (c.st === 'fail') act = '<button class="btn btn-sm btn-outline-primary" onclick="spFbOpen(\'' + c.no + '\')">重新登錄回饋</button>' + (c.fb.length && c.fb[0].code === 'E003' ? ' <button class="btn btn-sm btn-outline-danger" onclick="spToOvf(\''+c.no+'\')">轉入溢領管理</button>' : '');
     if (c.mark === 'pending') act += ' <button class="btn btn-sm btn-gold" onclick="spMarkOpen(\'' + c.no + '\')">補登停發註記</button>';
     return '<tr><td><a href="javascript:void(0)" onclick="spCaseView(\'' + c.no + '\')">' + c.no + '</a></td><td>' + dirEsc(c.name) + '</td><td class="masked">' + dirMaskId(c.id) + '</td><td>' + c.cat + '</td><td>' + c.bank + '</td><td>' + c.period + '</td><td>NT$ ' + dirFmt(c.amt) + '</td><td>' + c.at + '</td><td><span class="badge ' + SP_ST[c.st][0] + '">' + SP_ST[c.st][1] + '</span>' + ((c.st === 'sent' || c.st === 'overdue') && c.sentAt ? '<div class="sp-alert-desc">時限 ' + spDue(c) + '（' + spRemainText(c) + '）</div>' : '') + (c.mark === 'pending' ? '<div><span class="badge badge-warning">待補登停發註記</span></div>' : (c.mark === 'done' ? '<div class="sp-alert-desc">已補登停發註記</div>' : '')) + '</td><td style="white-space:nowrap"><button class="btn btn-sm btn-outline" onclick="spCaseView(\'' + c.no + '\')">檢視</button> ' + act + '</td></tr>';
   }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--text-secondary)">無符合條件之案件</td></tr>';
@@ -13151,14 +13134,14 @@ function spCaseView(no) {
   const c = spByNo(no); if (!c) return;
   const info = (k, v) => '<div class="info-row"><div class="info-key">' + k + '</div><div class="info-val">' + v + '</div></div>';
   openDetailModal('止付案件 ' + c.no + ' · ' + c.name,
-    '<div class="info-card" style="margin-bottom:12px">' + info('領受人', dirEsc(c.name) + '（' + dirMaskId(c.id) + '）') + info('退撫類別／服務機關', c.cat + '／' + dirEsc(c.unit)) + info('撥付金融機構／帳號', c.bank + '　' + spMaskAcct(c.acct)) + info('關聯支領紀錄', c.rid + '（' + c.period + '，預定撥付 ' + c.pdate + '，NT$ ' + dirFmt(c.amt) + '）') + info('止付原因', dirEsc(c.reason) + (c.note ? '：' + dirEsc(c.note) : '')) + info('系統檢核結果', dirEsc(c.chk)) + info('處理狀態', '<span class="badge ' + SP_ST[c.st][0] + '">' + SP_ST[c.st][1] + '</span>') + info('發文字號', c.docNo ? dirEsc(c.docNo) + '（' + c.sentAt + '）' : '尚未發文') + (c.sentAt ? info('作業時限', spLimit(c) + ' 個工作日（' + spDue(c) + '）' + ((c.st === 'sent' || c.st === 'overdue') ? '，' + spRemainText(c) : '')) : '') + info('撥付系統狀態', spPay(c)) + (c.direct ? info('停發註記', c.mark === 'done' ? '已補登（' + dirEsc(c.markInfo.by) + '　' + c.markInfo.t + '）' : (c.mark === 'pending' ? '<span style="color:var(--danger);font-weight:700">待補登（直撥案件，無法預先註記停發）</span>' : '待銀行回饋後補登')) : '') + '</div>' +
+    '<div class="info-card" style="margin-bottom:12px">' + info('領受人', dirEsc(window.piiName ? piiName(c.name) : c.name) + '（' + dirMaskId(c.id) + '）') + info('退撫類別／服務機關', c.cat + '／' + dirEsc(c.unit)) + info('撥付金融機構／帳號', c.bank + '　' + spMaskAcct(c.acct)) + info('關聯支領紀錄', c.rid + '（' + c.period + '，預定撥付 ' + c.pdate + '，NT$ ' + dirFmt(c.amt) + '）') + info('止付原因', dirEsc(c.reason) + (c.note ? '：' + dirEsc(c.note) : '')) + info('系統檢核結果', dirEsc(c.chk)) + info('處理狀態', '<span class="badge ' + SP_ST[c.st][0] + '">' + SP_ST[c.st][1] + '</span>') + info('發文字號', c.docNo ? dirEsc(c.docNo) + '（' + c.sentAt + '）' : '尚未發文') + (c.sentAt ? info('作業時限', spLimit(c) + ' 個工作日（' + spDue(c) + '）' + ((c.st === 'sent' || c.st === 'overdue') ? '，' + spRemainText(c) : '')) : '') + info('撥付系統狀態', spPay(c)) + (c.direct ? info('停發註記', c.mark === 'done' ? '已補登（' + dirEsc(c.markInfo.by) + '　' + c.markInfo.t + '）' : (c.mark === 'pending' ? '<span style="color:var(--danger);font-weight:700">待補登（直撥案件，無法預先註記停發）</span>' : '待銀行回饋後補登')) : '') + '</div>' +
     '<div class="detail-block-title" style="margin-bottom:6px">處理歷程</div>' + c.hist.map(h => '<div class="validation-item ok" style="align-items:flex-start"><span>●</span><span>' + h.t + '　' + dirEsc(h.by) + '　<b>' + dirEsc(h.act) + '</b>：' + dirEsc(h.desc) + '</span></div>').join(''));
 }
 
 /* ---- 銀行回饋登錄 ---- */
 function spFbOpen(no) {
   const c = spByNo(no); if (!c) return; SP.fbCase = no;
-  spG('sp-fb-info').innerHTML = '<b>' + c.no + '</b>　' + dirEsc(c.name) + '（' + dirMaskId(c.id) + '）・' + c.bank + '・' + c.period + '・NT$ ' + dirFmt(c.amt) + '<div class="form-hint">銀行電話：' + SP_BANKS[c.bank] + '（原型示意）' + (c.docNo ? '　發文字號：' + dirEsc(c.docNo) : '') + '</div>' + spDueText(c) + (c.direct ? '<div class="form-hint" style="color:var(--danger)">直撥案件（無法預先註記停發）：登錄回饋後系統將通知補登停發註記</div>' : '');
+  spG('sp-fb-info').innerHTML = '<b>' + c.no + '</b>　' + dirEsc(window.piiName ? piiName(c.name) : c.name) + '（' + dirMaskId(c.id) + '）・' + c.bank + '・' + c.period + '・NT$ ' + dirFmt(c.amt) + '<div class="form-hint">銀行電話：' + SP_BANKS[c.bank] + '（原型示意）' + (c.docNo ? '　發文字號：' + dirEsc(c.docNo) : '') + '</div>' + spDueText(c) + (c.direct ? '<div class="form-hint" style="color:var(--danger)">直撥案件（無法預先註記停發）：登錄回饋後系統將通知補登停發註記</div>' : '');
   spG('sp-fb-code').value = ''; spG('sp-fb-who').value = ''; spG('sp-fb-note').value = '';
   openModal('sp-fb-modal');
 }
@@ -13224,7 +13207,7 @@ function spRegRender() {
   if (R.done) {
     box.innerHTML = '<div class="card"><div class="info-card success" style="margin-bottom:12px"><b>✔ 已登錄 ' + R.done.length + ' 筆止付案件</b>　案件已建立與領受人、支領紀錄之關聯，並顯示於止付作業入口追蹤處理狀態</div>' +
       '<div class="table-wrapper"><table class="data-table"><thead><tr><th>案件編號</th><th>領受人</th><th>關聯支領紀錄</th><th>止付期間</th><th>止付金額</th><th>銀行別</th><th>狀態</th></tr></thead><tbody>' +
-      R.done.map(no => { const c = spByNo(no); return '<tr><td>' + c.no + '</td><td>' + dirEsc(c.name) + '（' + dirMaskId(c.id) + '）</td><td>' + c.rid + '</td><td>' + c.period + '</td><td>NT$ ' + dirFmt(c.amt) + '</td><td>' + c.bank + '</td><td><span class="badge ' + SP_ST[c.st][0] + '">' + SP_ST[c.st][1] + '</span></td></tr>'; }).join('') +
+      R.done.map(no => { const c = spByNo(no); return '<tr><td>' + c.no + '</td><td>' + dirEsc(window.piiName ? piiName(c.name) : c.name) + '（' + dirMaskId(c.id) + '）</td><td>' + c.rid + '</td><td>' + c.period + '</td><td>NT$ ' + dirFmt(c.amt) + '</td><td>' + c.bank + '</td><td><span class="badge ' + SP_ST[c.st][0] + '">' + SP_ST[c.st][1] + '</span></td></tr>'; }).join('') +
       '</tbody></table></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-primary" onclick="spGoDocs(SP.reg.done)">前往產製文件</button><button class="btn btn-outline" onclick="spRegReset()">繼續登錄下一位</button><button class="btn btn-outline" onclick="navigateTo(\'stop-payment\')">回止付作業入口</button></div></div>';
     return;
   }
@@ -13581,7 +13564,7 @@ function spActOk() {
 /* ---- B(A). 直撥案件停發註記補登 ---- */
 function spMarkOpen(no) {
   const c = spByNo(no); if (!c) return;
-  const info = `<b>${c.no}</b>　${dirEsc(c.name)}（${dirMaskId(c.id)}）・${c.bank}・${c.period}・NT$ ${dirFmt(c.amt)}` +
+  const info = `<b>${c.no}</b>　${dirEsc(window.piiName ? piiName(c.name) : c.name)}（${dirMaskId(c.id)}）・${c.bank}・${c.period}・NT$ ${dirFmt(c.amt)}` +
     `<div class="form-hint">此案屬<b>無法預先註記停發之直撥案件</b>，銀行撥付結果回饋已登錄。為降低次月誤發風險，請返回業務系統補登停發註記。</div>` +
     `<div style="margin-top:8px"><a href="javascript:void(0)" class="btn btn-sm btn-outline-primary" onclick="closeModal('sp-act-modal');navigateTo('direct-register')">前往業務系統（手動直撥建置）補登 ›</a></div>`;
   spActOpen('補登停發註記 · ' + c.no, info, '確認已補登', false, note => {
@@ -13691,7 +13674,7 @@ function spReconRender() {
   spG('sp-rc-mark').innerHTML = `<div class="card" style="margin-bottom:16px"><div class="card-header"><div><div class="card-title">二、直撥案件停發註記補登追蹤</div><div class="card-subtitle">無法預先註記停發之直撥案件，承辦人登錄銀行撥付結果回饋後，系統即通知返回業務系統補登停發註記；未補登前持續列管，以降低次月誤發風險</div></div></div>` +
     wrap(['案件編號', '領受人', '銀行別', '止付期間', '最新銀行回饋', '補登狀態', '補登人員／時間', '操作'], dm.map(c => {
       const f = c.fb[0], st = c.mark === 'pending' ? '<span class="badge badge-danger">待補登停發註記</span>' : (c.mark === 'done' ? '<span class="badge badge-success">已補登</span>' : '<span class="badge badge-secondary">待銀行回饋</span>');
-      return `<tr><td><a href="javascript:void(0)" onclick="spCaseView('${c.no}')">${c.no}</a></td><td>${dirEsc(c.name)}（${dirMaskId(c.id)}）</td><td>${c.bank}</td><td>${c.period}</td><td>${f ? f.code + '　' + f.t : '—'}</td><td>${st}</td><td>${c.markInfo ? dirEsc(c.markInfo.by) + '　' + c.markInfo.t : '—'}</td><td>${c.mark === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="spMarkOpen('${c.no}')">補登停發註記</button>` : (c.mark === 'done' ? '' : `<button class="btn btn-sm btn-outline" onclick="spFbOpen('${c.no}')">登錄銀行回饋</button>`)}</td></tr>`;
+      return `<tr><td><a href="javascript:void(0)" onclick="spCaseView('${c.no}')">${c.no}</a></td><td>${dirEsc(window.piiName ? piiName(c.name) : c.name)}（${dirMaskId(c.id)}）</td><td>${c.bank}</td><td>${c.period}</td><td>${f ? f.code + '　' + f.t : '—'}</td><td>${st}</td><td>${c.markInfo ? dirEsc(c.markInfo.by) + '　' + c.markInfo.t : '—'}</td><td>${c.mark === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="spMarkOpen('${c.no}')">補登停發註記</button>` : (c.mark === 'done' ? '' : `<button class="btn btn-sm btn-outline" onclick="spFbOpen('${c.no}')">登錄銀行回饋</button>`)}</td></tr>`;
     }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--text-secondary)">目前無直撥案件</td></tr>') + '</div>';
   const S = SP.sched;
   spG('sp-rc-sched').innerHTML = `<div class="card" style="margin-bottom:16px"><div class="card-header"><div><div class="card-title">三、止付結果勾稽排程設定</div><div class="card-subtitle">定期勾稽撥付系統之關聯支領紀錄與撥付狀態；止付失敗（撥付成功）、結果未明、查無支領紀錄者產製異常清單並通知承辦人</div></div>
@@ -13706,7 +13689,7 @@ function spReconRender() {
     wrap(['異常編號', '案件編號', '領受人', '銀行別', '關聯支領紀錄', '撥付狀態', '異常類型', '說明', '產製時間', '承辦人（已通知）', '狀態', '操作'], SP.exc.map(e => {
       const pend = e.st === '待處理', fail = e.type === '止付失敗（撥付成功）';
       const act = pend ? (fail ? `<button class="btn btn-sm btn-outline-danger" onclick="spExcOvf('${e.id}')">轉入溢領管理</button> ` : `<button class="btn btn-sm btn-primary" onclick="spFbOpen('${e.no}')">重新確認回饋</button> `) + `<button class="btn btn-sm btn-outline" onclick="spExcClose('${e.id}')">處理說明結案</button>` : dirEsc(e.handle);
-      return `<tr><td>${e.id}</td><td><a href="javascript:void(0)" onclick="spCaseView('${e.no}')">${e.no}</a></td><td>${dirEsc(e.name)}（${dirMaskId(e.idn)}）</td><td>${e.bank}</td><td>${e.rid}</td><td><span class="badge ${e.ps === '撥付成功' ? 'badge-danger' : 'badge-warning'}">${e.ps}</span></td><td><span class="badge ${fail ? 'badge-danger' : 'badge-warning'}">${e.type}</span></td><td style="min-width:220px">${dirEsc(e.detail)}</td><td>${e.at}</td><td>${dirEsc(e.by)}</td><td><span class="badge ${pend ? 'badge-danger' : 'badge-success'}">${e.st}</span></td><td style="white-space:nowrap">${act}</td></tr>`;
+      return `<tr><td>${e.id}</td><td><a href="javascript:void(0)" onclick="spCaseView('${e.no}')">${e.no}</a></td><td>${dirEsc(window.piiName ? piiName(e.name) : e.name)}（${dirMaskId(e.idn)}）</td><td>${e.bank}</td><td>${e.rid}</td><td><span class="badge ${e.ps === '撥付成功' ? 'badge-danger' : 'badge-warning'}">${e.ps}</span></td><td><span class="badge ${fail ? 'badge-danger' : 'badge-warning'}">${e.type}</span></td><td style="min-width:220px">${dirEsc(e.detail)}</td><td>${e.at}</td><td>${dirEsc(e.by)}</td><td><span class="badge ${pend ? 'badge-danger' : 'badge-success'}">${e.st}</span></td><td style="white-space:nowrap">${act}</td></tr>`;
     }).join('') || '<tr><td colspan="12" style="text-align:center;color:var(--text-secondary)">目前無異常</td></tr>') + '</div>';
   spG('sp-rc-runs').innerHTML = `<div class="sp-grid2"><div class="table-card"><div style="padding:14px 16px;border-bottom:1px solid var(--border)"><div class="card-title">五、勾稽執行紀錄</div></div>` +
     wrap(['批次', '執行時間', '執行者', '掃描件數', '異常筆數', '系統輔助判定'], SP.runs.slice(0, 8).map(r => `<tr><td>${r.id}</td><td>${r.at}</td><td>${dirEsc(r.by)}</td><td>${r.scanned}</td><td>${r.found ? `<span class="badge badge-danger">${r.found}</span>` : 0}</td><td>${r.auto || 0}</td></tr>`).join('')) +
@@ -13722,13 +13705,13 @@ function spTrkRender(toast) {
   spG('sp-trk-limit').innerHTML = lim.map(c => { const r = spRemain(c); return `<tr><td>${dirEsc(c.name)}</td><td class="masked">${dirMaskId(c.id)}</td><td>${c.bank}</td><td>${c.sentAt}</td><td>${spLimit(c)} 個工作日（${spDue(c)}）</td><td>${spRemainText(c)}</td><td><span class="badge ${r < 0 ? 'badge-danger' : (r <= SP.cfg.remind ? 'badge-warning' : 'badge-primary')}">${r < 0 ? '已逾時限，尚未回饋' : '待銀行回饋'}</span></td></tr>`; }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary)">目前無待回饋案件</td></tr>';
   const by = spG('sp-trk-by').value, res = spG('sp-trk-res').value;
   const resOf = c => ({ success: '成功', fail: '失敗', sent: '未回饋', overdue: '未回饋', unclear: '未明確' }[c.st]);
-  const rows = SP.cases.filter(c => resOf(c) && (by === '全部' || c.by === by) && (res === '全部' || resOf(c) === res)).sort((a, b) => b.no.localeCompare(a.no));
+  const rows = SP.cases.filter(c => resOf(c) && (by === '全部' || c.by === by) && (res === '全部' || resOf(c) === res) && (typeof spTrkDateOk !== 'function' || spTrkDateOk(c))).sort((a, b) => b.no.localeCompare(a.no));
   spG('sp-trk-body').innerHTML = rows.map(c => {
     const ps = spPay(c), ex = SP.exc.filter(e => e.no === c.no && e.st === '待處理').length;
     const rb = { success: 'badge-success', fail: 'badge-danger', unclear: 'badge-warning', sent: 'badge-primary', overdue: 'badge-danger' }[c.st];
     let nx = '—';
     if (c.mark === 'pending') nx = `<button class="btn btn-sm btn-primary" onclick="spMarkOpen('${c.no}')">補登停發註記</button>`;
-    else if (c.st === 'fail' && !c.ovf) nx = `<button class="btn btn-sm btn-outline-danger" onclick="navigateTo('overflow-single')">轉入溢領管理</button>`;
+    else if (c.st === 'fail' && !c.ovf) nx = `<button class="btn btn-sm btn-outline-danger" onclick="spToOvf('${c.no}')">轉入溢領管理</button>`;
     else if (c.st === 'unclear' || c.st === 'overdue') nx = `<button class="btn btn-sm btn-outline-primary" onclick="spFbOpen('${c.no}')">重新確認回饋</button>`;
     else if (c.ovf) nx = '已轉溢領管理';
     return `<tr><td>${dirEsc(c.name)}</td><td class="masked">${dirMaskId(c.id)}</td><td>${c.period}</td><td>NT$ ${dirFmt(c.amt)}</td><td>${dirEsc(c.by)}</td><td>${c.at}</td><td><span class="badge ${ps === '撥付成功' ? 'badge-success' : (ps === '撥付失敗' ? 'badge-danger' : 'badge-secondary')}">${ps}</span></td><td><span class="badge ${rb}">${SP_ST[c.st][1]}</span></td><td>${c.fb.length ? c.fb[0].code : '—'}</td><td>${ex ? '<span class="badge badge-danger">異常待處理</span>' : '<span class="badge badge-success">無異常</span>'}</td><td>${nx}</td></tr>`;
@@ -13749,9 +13732,9 @@ spUpdateBadge();
 const QI_NOW_YM = '115/09';
 const QI_PERSONS = {
   'A123456789': {name:'王建民', birth:'045/08/12', addr:'臺北市大安區和平東路二段100號5樓', sources:[
-    {caseNo:'PAY-G-105-00123', ident:'公務人員', type:'月退休金', rel:'本人', pensioner:null, eff:'105/03/01', org:'臺北市政府', base:68500, adjusts:[], from:'112/01', to:'113/11', pay:{kind:'帳戶', bank:'臺灣銀行', acct:'***4521'}, over:{from:'113/10', to:'113/11', note:'領受人已亡故，本期溢領'}}
+    {caseNo:'PAY-G-105-00123', ident:'公務人員', type:'月退休金', rel:'本人', pensioner:null, eff:'105/03/01', org:'臺北市政府', base:68500, adjusts:[], from:'112/01', to:'113/11', pay:{kind:'帳戶', bank:'臺灣銀行', acct:'***4521'}, over:{from:'113/11', to:'113/11', note:'領受人已亡故，本期溢領'}}
   ]},
-  'B234567890': {name:'陳淑芬', birth:'048/03/05', addr:'新北市板橋區文化路一段188號12樓之3', sources:[
+  'B234567890': {name:'陳淑華', birth:'048/03/05', addr:'新北市板橋區文化路一段188號12樓之3', sources:[
     {caseNo:'PAY-G-110-00457', ident:'公務人員', type:'月撫慰金', rel:'配偶（遺屬）', pensioner:{name:'陳大明', id:'B123456781', birth:'042/11/20'}, eff:'110/05/01', org:'內政部', base:32400, adjusts:[{from:'113/07', amt:33200, note:'年度調整'}], from:'112/01', to:QI_NOW_YM, pay:{kind:'帳戶', bank:'合作金庫', acct:'***8830'}},
     {caseNo:'PAY-E-108-00922', ident:'教育人員', type:'月退休金', rel:'本人', pensioner:null, eff:'108/02/01', org:'國立臺灣師範大學附屬高級中學', base:45800, adjusts:[], from:'112/01', to:QI_NOW_YM, pay:{kind:'帳戶', bank:'中華郵政', acct:'***1275'}, payChanges:[{ym:'113/09', kind:'支票', note:'帳戶退匯，改以支票發放'}]},
     {caseNo:'PAY-M-099-00031', ident:'軍職人員', type:'年撫卹金', rel:'配偶（遺屬）', pensioner:{name:'陳大明', id:'B123456781', birth:'042/11/20'}, eff:'099/01/01', org:'國防部陸軍司令部', base:96000, adjusts:[], from:'112/01', to:QI_NOW_YM, annualMonth:'01', pay:{kind:'支票'}}
@@ -14071,7 +14054,7 @@ qbCount();
 
 /* ===== V25：退撫給與支領紀錄及明細產製（欄位選擇／遮罩／即時預覽／PDF與Excel／備註／造字檔／前台擴充架構） ===== */
 Object.assign(QI_PERSONS, {
-  'G789012345': {name:'周𠮷明', birth:'038/05/20', addr:'臺北市大安區復興南路一段300號', sources:[
+  'L156789014': {name:'周𠮷明', birth:'038/05/20', addr:'臺北市大安區復興南路一段300號', sources:[
     {caseNo:'PAY-E-109-00471', ident:'教育人員', type:'月退休金', rel:'本人', pensioner:null, eff:'109/08/01', org:'臺北市立大安高級工業職業學校', base:46500, adjusts:[], from:'112/01', to:QI_NOW_YM, pay:{kind:'帳戶', bank:'臺灣銀行', acct:'***6612'}}
   ]}
 });
@@ -15833,10 +15816,10 @@ const OVF_REASON = { '01': '亡故後繼續撥付', '02': '喪失領受資格', 
 const OVF_STAT_CLS = { '已收回': 'success', '部分收回': 'warning', '分期繳回中': 'info', '行政執行中': 'danger', '未收回': 'secondary' };
 /* 撥付系統（模擬資料庫） */
 const PAYDB = {};
-[['A123456789', '王建民', 68500], ['B234500789', '陳志偉', 68500], ['C345678901', '林淑惠', 71000], ['D456123012', '張文山', 71000], ['C345123678', '林志明', 71000], ['D456123789', '張淑芬', 71000], ['E567123890', '黃建國', 71000], ['F678123901', '李秀蘭', 71000], ['G789123012', '吳文雄', 71000], ['H890123123', '趙麗華', 71000], ['B234567890', '陳美麗', 68500], ['J123456701', '孫國強', 66000], ['K234567812', '鄭秀英', 69500]]
-  .forEach(p => PAYDB[p[0]] = { id: p[0], name: p[1], monthly: p[2], org: p[0] === 'B234567890' ? '臺北市政府教育局' : '臺北市政府', kind: '公務人員月退', bank: '台灣銀行 ***4521', last: '113/11', stopped: true });
+[['A123456789', '王建民', 68500], ['B234500789', '陳志偉', 68500], ['C345678901', '林淑惠', 71000], ['D456123012', '張文山', 71000], ['C345123678', '林志明', 71000], ['D456123789', '張淑芬', 71000], ['E567123890', '黃建國', 71000], ['F678123901', '李秀蘭', 71000], ['G789123012', '吳文雄', 71000], ['H890123123', '趙麗華', 71000], ['B234560123', '陳美麗', 68500], ['J123456701', '孫國強', 66000], ['K234567812', '鄭秀英', 69500]]
+  .forEach(p => PAYDB[p[0]] = { id: p[0], name: p[1], monthly: p[2], org: p[0] === 'B234560123' ? '臺北市政府教育局' : '臺北市政府', kind: '公務人員月退', bank: '台灣銀行 ***4521', last: '113/11', stopped: true });
 const OVF_DOCS = {
-  '府退一字第1130012345號': { date: '113/11/28', subject: '陳報亡故退休人員溢領退休金追繳案', id: 'B234567890' },
+  '府退一字第1130012345號': { date: '113/11/28', subject: '陳報亡故退休人員溢領退休金追繳案', id: 'B234560123' },
   '府退一字第1130012346號': { date: '113/12/02', subject: '陳報亡故退休人員溢領退休金追繳案（二）', id: 'H890123123' },
   '府退二字第1130009876號': { date: '113/11/15', subject: '陳報喪失領受資格人員溢領案', id: '' }
 };
@@ -15895,7 +15878,7 @@ function ovsBuild() {
     '<div class="form-group"><label class="form-label">備註 <span id="ovs-note-req" style="color:var(--danger);display:none">*</span></label><textarea class="form-control" id="ovs-note" rows="2" oninput="ovsEdit()" placeholder="溢領原因為「其他」或金額與撥付紀錄不符時，須填寫說明"></textarea></div></div>' +
     '<div class="card" style="margin-bottom:16px"><div class="section-title">防呆檢核結果 <span style="font-size:12px;font-weight:400;color:var(--text-secondary)">（隨輸入即時更新）</span></div><div id="ovs-val"></div></div>' +
     '<div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:24px"><button class="btn btn-outline" onclick="ovsReset()">清除重填</button><button class="btn btn-outline" onclick="ovsDraft()">暫存草稿</button><button class="btn btn-gold" id="ovs-save" onclick="ovsSave()">儲存並建置案件</button></div>';
-  const d = OVF.draft || { doc: '府退一字第1130012345號', id: 'B234567890', reason: '01', death: '113/09/15', note: '' };
+  const d = OVF.draft || { doc: '府退一字第1130012345號', id: 'B234560123', reason: '01', death: '113/09/15', note: '' };
   OVS.linked = ''; OVS.manual = false;
   V.$('ovs-doc').value = d.doc; V.$('ovs-id').value = d.id; V.$('ovs-reason').value = d.reason; V.$('ovs-death').value = d.death; V.$('ovs-note').value = d.note || '';
   if (d.from) { V.$('ovs-from').value = d.from; V.$('ovs-to').value = d.to; V.$('ovs-amt').value = d.amt || ''; OVS.manual = !!d.manual; }
@@ -16080,7 +16063,7 @@ function ovdChk(no, v) { v ? OVD.sel.add(no) : OVD.sel.delete(no); V.$('ovd-n').
 function ovdAll(v) { const S = 5; ovdList().slice((OVF.pg.docs - 1) * S, OVF.pg.docs * S).forEach(c => v ? OVD.sel.add(c.no) : OVD.sel.delete(c.no)); ovdRender(); }
 function ovdLetter(c, prev) {
   const due = c.docDate ? V.addDays(c.docDate, OVF.grace) : V.addDays(V.today(), OVF.grace);
-  return '<div class="ltr">' + (prev ? '<div class="stamp">預覽</div>' : '') + '<h1>公務人員退休撫卹基金管理局　函</h1><div class="sub">追繳溢領退休金通知</div><table><tr><th style="width:90px">發文字號</th><td>' + (c.docNo || '（尚未產製）') + '</td><th style="width:90px">發文日期</th><td>' + (c.docDate || V.today()) + '</td></tr><tr><th>受文者</th><td>' + V.esc(c.name) + '（' + V.mask(c.id) + '）</td><th>案號</th><td>' + c.no + '</td></tr></table>' +
+  return '<div class="ltr">' + (prev ? '<div class="stamp">預覽</div>' : '') + '<h1>公務人員退休撫卹基金管理局　函</h1><div class="sub">追繳溢領退休金通知</div><table><tr><th style="width:90px">發文字號</th><td>' + (c.docNo || '（尚未產製）') + '</td><th style="width:90px">發文日期</th><td>' + (c.docDate || V.today()) + '</td></tr><tr><th>受文者</th><td>' + V.esc(c.name) + '（' + c.id + '）</td><th>案號</th><td>' + c.no + '</td></tr></table>' +
     '<p><strong>主旨：</strong>貴員（君）' + OVF_REASON[c.reason] + '，溢領月退休金計 NT$ ' + V.fm(c.amount) + '，請於 ' + due + ' 前繳回，請查照。</p><p><strong>說明：</strong></p><p>一、依公務人員退休資遣撫卹法及本局函釋，' + (c.reason === '01' ? '死亡者自死亡之次月起停止支領月退休金' : '喪失領受資格者自事實發生之次月起停止支領') + '。</p><p>二、溢領期間：' + c.from + ' 至 ' + c.to + '，共 ' + c.months + ' 個月，每月 NT$ ' + V.fm(c.monthly) + '。</p><p>三、截至目前尚未繳回金額為 NT$ ' + V.fm(ovfRemain(c)) + '，' + (c.slip ? '繳款單編號 ' + c.slip.no + '，' : '') + '逾期未繳將依法移送行政執行。</p><div class="sign"><span>承辦人：' + V.esc(c.handler) + '</span><span>單位主管：＿＿＿＿＿</span></div><div class="note">本函為原型示意文件，非正式公文。</div></div>';
 }
 function ovdPreview(no) { const c = ovfFind(no); if (!c) return; const t = '追繳通知函_' + c.no, h = ovdLetter(c, !c.docDate); dirOpenDoc('追繳通知函 ' + c.no, h, { dlLabel: t, dlExt: 'pdf', print: () => dirPrintHtml(t, h), dl: () => dirDownloadPdf(t, h) }); }
@@ -16206,7 +16189,7 @@ function ovtList() { const f = OVT.f, q = (f.q || '').toLowerCase(); return OVF.
 function ovtPage(p) { OVF.pg.stat = p; ovtRender(); }
 function ovtRender() {
   const b = V.$('ovt-body'); if (!b) return; const L = ovtList(), S = 6; OVF.pg.stat = V.clampPage(L.length, OVF.pg.stat, S);
-  const sum = a => a.reduce((x, c) => x + c.amount, 0), done = L.filter(c => ovfRemain(c) <= 0), part = L.filter(c => ovfRemain(c) > 0 && ovfRec(c) > 0), open = L.filter(c => ovfRec(c) === 0), odue = L.filter(c => ovfOver(c) > 0);
+  const sum = a => a.reduce((x, c) => x + c.amount, 0), done = L.filter(c => ovfRemain(c) <= 0), part = L.filter(c => ovfRemain(c) > 0 && ovfStat(c) !== '未收回'), open = L.filter(c => ovfStat(c) === '未收回'), odue = L.filter(c => ovfOver(c) > 0);
   const rate = sum(L) ? Math.round(L.reduce((a, c) => a + ovfRec(c), 0) / sum(L) * 100) : 0;
   const mon = {}; L.forEach(c => { const k = c.created.slice(0, 6); mon[k] = (mon[k] || 0) + 1; }); const ks = Object.keys(mon).sort(), mx = Math.max(1, ...ks.map(k => mon[k]));
   b.innerHTML = '<div class="stats-grid" style="margin-bottom:16px"><div class="stat-card"><div class="stat-label">案件總數</div><div class="stat-value">' + L.length + '</div><div class="stat-sub">溢領金額 NT$ ' + V.fm(sum(L)) + '</div></div><div class="stat-card success"><div class="stat-label">已收回（結案）</div><div class="stat-value">' + done.length + '</div><div class="stat-sub">NT$ ' + V.fm(sum(done)) + '</div></div><div class="stat-card warning"><div class="stat-label">部分／分期／執行中</div><div class="stat-value">' + part.length + '</div><div class="stat-sub">未收回 NT$ ' + V.fm(part.reduce((a, c) => a + ovfRemain(c), 0)) + '</div></div><div class="stat-card danger"><div class="stat-label">完全未收回</div><div class="stat-value">' + open.length + '</div><div class="stat-sub">NT$ ' + V.fm(sum(open)) + '｜逾期 ' + odue.length + ' 件</div></div><div class="stat-card info"><div class="stat-label">收回率（金額）</div><div class="stat-value">' + rate + '%</div><div class="stat-sub">已收回 NT$ ' + V.fm(L.reduce((a, c) => a + ovfRec(c), 0)) + '</div></div></div>' +
@@ -16344,7 +16327,7 @@ function rulRender() {
 openRulingModal = function (no) {
   const r = RUL.rows.find(x => x.no === no); if (!r) return; const m = V.$('ruling-modal'), p = r.date.split('/'), row = (k, v) => `<div class="info-row"><div class="info-key">${k}</div><div class="info-val">${v}</div></div>`;
   m.querySelector('.modal-body').innerHTML = `<div class="info-card" style="margin-bottom:16px">${row('發文字號', V.esc(r.no))}${row('發文機關', V.esc(r.org))}${row('發文日期', '中華民國' + +p[0] + '年' + +p[1] + '月' + +p[2] + '日')}${row('分類', V.esc(r.cat))}${row('適用身分別', r.ident.map(i => V.badge(RUL_GCLS[rulGrp([i])[0]], i)).join(' '))}${row('法令依據', V.esc(r.basis || '-'))}</div><div style="${RUL_H}">主旨</div><div style="${RUL_BOX}">${V.esc(r.subject)}</div><div style="${RUL_H}">說明</div><div style="${RUL_BOX}">${rulFmt(r.content)}</div>` + (r.note ? `<div style="${RUL_H}">附註</div><div style="${RUL_BOX};background:#fff8e1">${V.esc(r.note)}</div>` : '');
-  const btns = m.querySelectorAll('.modal-footer button'); btns[1].setAttribute('onclick', "rulPrint('" + r.no + "')"); btns[2].setAttribute('onclick', "rulPrint('" + r.no + "')"); btns[2].textContent = '下載 PDF'; openModal('ruling-modal');
+  const btns = m.querySelectorAll('.modal-footer button'); btns[1].setAttribute('onclick', "rulPrintOut('" + r.no + "')"); btns[2].setAttribute('onclick', "rulPrint('" + r.no + "')"); btns[2].textContent = '下載 PDF'; openModal('ruling-modal');
 };
 function rulPrint(no) { const r = RUL.rows.find(x => x.no === no), h = '<div class="ltr"><h1>函釋</h1><div class="sub">' + V.esc(r.no) + '　發文機關 ' + V.esc(r.org) + '　發文日期 ' + r.date + '</div><p><strong>主旨：</strong>' + V.esc(r.subject) + '</p><p><strong>說明：</strong></p><p>' + rulFmt(r.content) + '</p>' + (r.basis ? '<p><strong>法令依據：</strong>' + V.esc(r.basis) + '</p>' : '') + (r.note ? '<p><strong>附註：</strong>' + V.esc(r.note) + '</p>' : '') + '</div>'; dirDownloadPdf('函釋_' + r.no, h); }
 openRulingEditModal = function (no) {
@@ -16357,12 +16340,12 @@ function rulSave() {
   const o = { no: V.$('rl-no').value.trim(), date: rulD(V.$('rl-date').value), org: V.$('rl-org').value.trim(), cat: V.$('rl-cat').value, ident: V.$('rl-ident').value.split(/[、,，;；]/).map(s => s.trim()).filter(Boolean), st: V.$('rl-st').value === '正常' ? '正常' : '已停用', subject: V.$('rl-subject').value.trim(), content: V.$('rl-content').value.trim(), basis: V.$('rl-basis').value.trim(), note: V.$('rl-note').value.trim() }, old = RUL.edit ? RUL.rows.find(x => x.no === RUL.edit) : null;
   if (!/^.{0,30}字第[0-9A-Za-z]{4,12}號(函|書函|令)?$/.test(o.no)) return E('發文字號格式不正確（例：台管業二字第0920346491號函、84台管中業一字第0003841號書函）'); if (RUL.rows.some(r => r !== old && r.no === o.no)) return E('發文字號已存在');
   if (!V.isDate(o.date)) return E('發文日期格式不正確（民國 yyy/mm/dd）'); if (o.date > V.today()) return E('發文日期不得晚於今日'); if (!o.org) return E('請填寫發文機關'); if (!o.ident.length) return E('請填寫適用身分別'); if (o.subject.length < 5) return E('主旨至少 5 個字'); if (o.content.length < 10) return E('說明至少 10 個字');
-  if (old) { const ls = []; [['subject', '主旨'], ['date', '發文日期'], ['org', '發文機關'], ['cat', '分類'], ['basis', '法令依據'], ['note', '附註'], ['st', '狀態']].forEach(([k, n]) => { if (old[k] !== o[k]) { ls.push('- ' + n + '：' + old[k]); ls.push('+ ' + n + '：' + o[k]); } }); if (old.ident.join('、') !== o.ident.join('、')) { ls.push('- 適用身分別：' + old.ident.join('、')); ls.push('+ 適用身分別：' + o.ident.join('、')); } if (old.content !== o.content) ls.push('+ 說明已修改'); Object.assign(old, o); V.audit('DATA-U', '系統管理', '函釋資料維護', o.no, '-', '已修改', ls.length ? ls : ['無欄位異動']); showToast('success', '儲存成功', '函釋已更新'); }
-  else { RUL.rows.unshift(Object.assign(o, { creator: V.user() })); V.audit('DATA-C', '系統管理', '新增函釋', o.no, '-', '已建立', ['主旨：' + o.subject]); showToast('success', '新增成功', '函釋已建立'); }
+  if (old) { const ls = []; [['subject', '主旨'], ['date', '發文日期'], ['org', '發文機關'], ['cat', '分類'], ['basis', '法令依據'], ['note', '附註'], ['st', '狀態']].forEach(([k, n]) => { if (old[k] !== o[k]) { ls.push('- ' + n + '：' + old[k]); ls.push('+ ' + n + '：' + o[k]); } }); if (old.ident.join('、') !== o.ident.join('、')) { ls.push('- 適用身分別：' + old.ident.join('、')); ls.push('+ 適用身分別：' + o.ident.join('、')); } if (old.content !== o.content) ls.push('+ 說明已修改'); Object.assign(old, o); V.audit('DATA-U', '函釋查詢', '函釋資料維護', o.no, '-', '已修改', ls.length ? ls : ['無欄位異動']); showToast('success', '儲存成功', '函釋已更新'); }
+  else { RUL.rows.unshift(Object.assign(o, { creator: V.user() })); V.audit('DATA-C', '函釋查詢', '新增函釋', o.no, '-', '已建立', ['主旨：' + o.subject]); showToast('success', '新增成功', '函釋已建立'); }
   closeModal('ruling-edit-modal'); rulRender();
 }
-toggleRulingStatus = function (btn, no) { if (!V.need('ruling-maintain', 2, '停用／啟用函釋')) return; const r = RUL.rows.find(x => x.no === no); if (!r) return; const en = r.st !== '正常'; r.st = en ? '正常' : '已停用'; V.audit('DATA-U', '系統管理', en ? '啟用函釋' : '停用函釋', no, '- 狀態：' + (en ? '已停用' : '正常'), '+ 狀態：' + r.st, ['- 狀態：' + (en ? '已停用' : '正常'), '+ 狀態：' + r.st]); showToast('success', en ? '已啟用' : '已停用', en ? '該函釋已重新啟用，將納入函釋查詢' : '該函釋已停用，函釋查詢不再顯示'); rulRender(); };
-function rulDel(no) { if (!V.need('ruling-maintain', 3, '刪除函釋')) return; if (!confirm('確定刪除函釋「' + no + '」？此操作無法復原。')) return; RUL.rows = RUL.rows.filter(r => r.no !== no); V.audit('DATA-D', '系統管理', '刪除函釋', no, '已存在', '已刪除'); showToast('success', '已刪除', '函釋 ' + no + ' 已刪除'); rulRender(); }
+toggleRulingStatus = function (btn, no) { if (!V.need('ruling-maintain', 2, '停用／啟用函釋')) return; const r = RUL.rows.find(x => x.no === no); if (!r) return; const en = r.st !== '正常'; r.st = en ? '正常' : '已停用'; V.audit('DATA-U', '函釋查詢', en ? '啟用函釋' : '停用函釋', no, '- 狀態：' + (en ? '已停用' : '正常'), '+ 狀態：' + r.st, ['- 狀態：' + (en ? '已停用' : '正常'), '+ 狀態：' + r.st]); showToast('success', en ? '已啟用' : '已停用', en ? '該函釋已重新啟用，將納入函釋查詢' : '該函釋已停用，函釋查詢不再顯示'); rulRender(); };
+function rulDel(no) { if (!V.need('ruling-maintain', 3, '刪除函釋')) return; if (!confirm('確定刪除函釋「' + no + '」？此操作無法復原。')) return; RUL.rows = RUL.rows.filter(r => r.no !== no); V.audit('DATA-D', '函釋查詢', '刪除函釋', no, '已存在', '已刪除'); showToast('success', '已刪除', '函釋 ' + no + ' 已刪除'); rulRender(); }
 rulRender();
 
 /* =========================================================
@@ -16458,7 +16441,7 @@ saveInterfaceSystem = function () {
       {p: pos('alerts'), v: c.vis.alerts, h: '<div class="hbp-box">系統異常告警彙整</div>'},
       {p: Math.min(pos('todo'), pos('ann')), v: two.length > 0, h: `<div class="hbp-two ${two.length === 1 ? 'one' : ''}">${two.map(k => `<div class="hbp-box">${HB.BLK[k][0]}</div>`).join('')}</div>`}
     ].filter(u => u.v).sort((a, b) => a.p - b.p);
-    $('hb-preview').innerHTML = (c.banner ? '<div class="hbp-bar">⚠ 重要公告橫幅</div>' : '') + '<div class="hbp-head">系統儀表板（標題列固定）</div>' + (units.map(u => u.h).join('') || '<div class="hbp-empty">（首頁未顯示任何區塊）</div>');
+    if ($('hb-preview')) $('hb-preview').innerHTML = (c.banner ? '<div class="hbp-bar">⚠ 重要公告橫幅</div>' : '') + '<div class="hbp-head">系統儀表板（標題列固定）</div>' + (units.map(u => u.h).join('') || '<div class="hbp-empty">（首頁未顯示任何區塊）</div>');
   };
 
   const R = () => hbRender();
@@ -17188,6 +17171,152 @@ window.laborSftp=function(){XPX.open('sftp')};window.mohwEmail=function(){XPX.op
   };
   try{ renderSupervisorQueue(); }catch(e){}
 })();
+</script>
+<script>
+/* ===== V54：依系統分析規劃報告書各冊「雛型已知問題」修正 ===== */
+(function () {
+  var W = window;
+  function safe(f) { try { f(); } catch (e) { console.warn('[V54]', e); } }
+
+  /* P-T03 稅額通知紀錄之未完成／逾期筆數與提醒列同一來源 */
+  safe(function () {
+    var td = TXN.list.filter(function (c) { return c.st !== 'done'; });
+    var ov = td.filter(function (c) { return daysSince(c.pay) > 7; });
+    TXN.log[0].c = '每日介接撥付系統檢核完成：未完成案件 ' + td.length + ' 筆（其中逾 7 日 ' + ov.length + ' 筆）';
+  });
+
+  /* P-D01 直撥查詢：提示不在查詢區間之待核符案件 */
+  safe(function () {
+    var orig = W.dirQRender;
+    if (typeof orig !== 'function') return;
+    W.dirQRender = function () {
+      var r = orig.apply(this, arguments);
+      safe(function () {
+        var all = dirAllRows().filter(function (x) { return x.status === 'pending'; }).length;
+        var inQ = (dirQ.sum && dirQ.sum.tot && dirQ.sum.tot.pd) || 0, out = all - inQ;
+        var el = document.getElementById('dq-s-pend-sub');
+        if (el && out > 0) el.textContent = (inQ ? el.textContent + '；' : '') + '另有 ' + out + ' 件待核符案件撥付期間不在查詢區間（請調整查詢期間）';
+      });
+      return r;
+    };
+  });
+
+  /* P-S03 外送文件（公文、電話紀錄表、DI、繳款單）預覽不經畫面遮罩，一律完整 */
+  safe(function () {
+    var orig = W.dirOpenDoc;
+    if (typeof orig !== 'function') return;
+    W.dirOpenDoc = function (title, html, ctx) {
+      if (/公文|書函|函|電話紀錄|DI|傳真|繳款單|通知|止付明細/.test(String(title || ''))) html = '<div class="pii-raw">' + html + '</div>';
+      return orig.call(this, title, html, ctx);
+    };
+  });
+
+  /* P-S01（第6冊）止付日期起迄納入查詢條件 */
+  W.spTrkDateOk = function (c) {
+    var ok = function (v) { return /^\d{3}\/\d{2}\/\d{2}$/.test(v); };
+    var e1 = document.getElementById('sp-trk-d1'), e2 = document.getElementById('sp-trk-d2');
+    var d1 = e1 ? e1.value.trim() : '', d2 = e2 ? e2.value.trim() : '', d = String(c.at || '').slice(0, 9);
+    if (ok(d1) && d < d1) return false;
+    if (ok(d2) && d > d2) return false;
+    return true;
+  };
+  safe(function () {
+    ['sp-trk-d1', 'sp-trk-d2'].forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      el.addEventListener('change', function () {
+        var v = el.value.trim();
+        if (v && !/^\d{3}\/\d{2}\/\d{2}$/.test(v)) { showToast('warning', '日期格式錯誤', '請輸入民國年 yyy/mm/dd，例如 113/12/10'); return; }
+        var a = document.getElementById('sp-trk-d1').value.trim(), b = document.getElementById('sp-trk-d2').value.trim();
+        if (a && b && a > b) { showToast('warning', '日期區間錯誤', '止付日期起不得晚於止付日期迄'); return; }
+        if (typeof spTrkRender === 'function') spTrkRender();
+      });
+    });
+  });
+
+  /* P-S02（第6冊）本月止付成功：依當月（系統日所屬月份）止付成功件數統計 */
+  W.spMonthSucc = function () {
+    var ym = V.today().slice(0, 6);
+    return SP.cases.filter(function (c) {
+      if (c.st !== 'success') return false;
+      var d = (c.fb && c.fb[0] && c.fb[0].t) || c.at || '';
+      return String(d).slice(0, 6) === ym;
+    }).length;
+  };
+
+  /* P-S06 轉入溢領管理：依 IF-OVF-S01 帶入案件資料 */
+  W.spToOvf = function (no) {
+    var c = spByNo(no);
+    if (!c) { navigateTo('overflow-single'); return; }
+    if (c.ovf) { showToast('info', '已轉入', c.no + ' 已轉入溢領管理，請至溢領控管查詢'); }
+    if (!PAYDB[c.id]) PAYDB[c.id] = { id: c.id, name: c.name, monthly: c.amt, org: c.unit, kind: c.cat, bank: c.bank + ' ***' + String(c.acct || '').replace(/\D/g, '').slice(-4), last: c.period, stopped: false };
+    var rs = /亡故/.test(c.reason) ? '01' : /喪失|資格/.test(c.reason) ? '02' : /重複/.test(c.reason) ? '03' : '04';
+    OVF.draft = { doc: '', id: c.id, reason: rs, death: '', from: c.period, to: c.period, amt: c.amt, manual: false,
+      note: '止付案件 ' + c.no + ' 轉入（支領紀錄 ' + c.rid + '，止付結果：' + ({ fail: '止付失敗', success: '止付成功', unclear: '結果未明' }[c.st] || c.st) + '）', linked: '', at: V.hm() };
+    c.ovf = true;
+    safe(function () { spHist(c, '轉入溢領管理', '帶入領受人、溢領期間 ' + c.period + '、金額 NT$ ' + dirFmt(c.amt) + ' 至溢領單筆建置'); });
+    safe(function () { spUpdateBadge(); });
+    safe(function () { V.audit('DATA-C', '止付作業', '轉入溢領管理', c.no, '-', '已帶入溢領單筆建置', ['領受人：' + c.name, '期間：' + c.period, '金額：NT$ ' + dirFmt(c.amt)]); });
+    if (typeof OVF_BUILT === 'object') OVF_BUILT['overflow-single'] = 0;
+    navigateTo('overflow-single');
+    showToast('success', '已帶入止付案件資料', c.no + '：請補登公文文號' + (rs === '01' ? '及亡故日期' : '') + '後儲存');
+  };
+
+  /* P-R02 函釋列印：開啟列印對話框 */
+  W.rulPrintOut = function (no) {
+    var o = W.dirDownloadPdf;
+    W.dirDownloadPdf = function (t, h) { dirPrintHtml(t, h); };
+    try { rulPrint(no); } finally { W.dirDownloadPdf = o; }
+  };
+
+  /* P-R03 函釋維護：依權限等級停用按鈕 */
+  function rulLv() {
+    var lv = V.lv('ruling-maintain');
+    var set = function (b, min, what) {
+      if (lv >= min) return;
+      b.disabled = true; b.title = '權限不足：' + what + '需「' + PM.lv[min] + '」以上'; b.style.opacity = '.45'; b.style.cursor = 'not-allowed';
+    };
+    document.querySelectorAll('#rm-tb button').forEach(function (b) {
+      var oc = b.getAttribute('onclick') || '';
+      if (/rulDel/.test(oc)) set(b, 3, '刪除'); else set(b, 2, '維護');
+    });
+    document.querySelectorAll('#view-ruling-maintain button[onclick^="openRulingEditModal()"]').forEach(function (b) { set(b, 2, '新增'); });
+  }
+  safe(function () {
+    var orig = W.rulRender; if (typeof orig !== 'function') return;
+    W.rulRender = function () { var r = orig.apply(this, arguments); safe(rulLv); return r; };
+  });
+
+  /* P-Q03 名單匯入：列出被排除之值 */
+  safe(function () {
+    var re = /^[A-Z][0-9]{9}$/;
+    W.qbExtract = function (text) {
+      var all = String(text).split(/[\r\n,;，、；\t]+/).map(function (t) { return t.trim().toUpperCase().replace(/^"|"$/g, ''); }).filter(Boolean);
+      W.__qbEx = all.filter(function (t) { return !re.test(t) && t !== '身分證字號'; });
+      return all.filter(function (t) { return re.test(t); });
+    };
+    var orig = W.qbMerge; if (typeof orig !== 'function') return;
+    W.qbMerge = function (ids, label) {
+      var ex = (W.__qbEx || []).concat(ids.filter(function (t) { return !re.test(t); })); W.__qbEx = [];
+      orig.call(this, ids.filter(function (t) { return re.test(t); }), label);
+      if (ex.length) {
+        var u = ex.filter(function (v, i) { return ex.indexOf(v) === i; });
+        var m = document.getElementById('qb-import-msg');
+        if (m) m.textContent += '另有 ' + u.length + ' 筆格式不符已排除：' + u.join('、');
+      }
+    };
+  });
+
+  /* P-E08 補入前預覽確認 */
+  W.mohwSuppConfirm = function (inp) {
+    var f = inp && inp.files && inp.files[0];
+    if (!f) return;
+    var msg = '補入檔：' + f.name + '\n\n檢核結果（示意）：可補入 12 筆、與既有資料重複 0 筆、格式錯誤 0 筆。\n\n確定執行補入？';
+    if (!confirm(msg)) { showToast('info', '已取消補入', '未異動任何資料'); inp.value = ''; return; }
+    mohwSupplement();
+    inp.value = '';
+  };
+})();
+
 </script>
 </body>
 </html>
